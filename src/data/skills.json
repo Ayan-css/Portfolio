@@ -1,5 +1,5 @@
 {
-  "note": "Grouped exactly as on the resume. Deliberately no proficiency numbers — nothing would back them up.",
+  "note": "Only what Ayan has confirmed he can use or explain himself. Keep in step with the resume.",
   "categories": [
     {
       "id": "languages",
@@ -7,28 +7,25 @@
       "icon": "code",
       "items": [
         {
-          "name": "JavaScript",
-          "tech": "js"
+          "name": "JavaScript"
         },
         {
-          "name": "TypeScript",
-          "tech": "ts"
+          "name": "TypeScript"
         },
         {
-          "name": "Python",
-          "tech": "python"
+          "name": "Python"
         },
         {
-          "name": "SQL",
-          "tech": "pg"
+          "name": "SQL"
         },
         {
-          "name": "HTML",
-          "tech": "neutral"
+          "name": "HTML"
         },
         {
-          "name": "CSS",
-          "tech": "neutral"
+          "name": "CSS"
+        },
+        {
+          "name": "C (basics)"
         }
       ]
     },
@@ -38,16 +35,13 @@
       "icon": "layout",
       "items": [
         {
-          "name": "React",
-          "tech": "react"
+          "name": "React"
         },
         {
-          "name": "Tailwind CSS",
-          "tech": "neutral"
+          "name": "Tailwind CSS"
         },
         {
-          "name": "responsive / vanilla JS UI",
-          "tech": "js"
+          "name": "Responsive web design"
         }
       ]
     },
@@ -57,20 +51,16 @@
       "icon": "server",
       "items": [
         {
-          "name": "Node.js",
-          "tech": "node"
+          "name": "Node.js"
         },
         {
-          "name": "Express",
-          "tech": "node"
+          "name": "Express"
         },
         {
-          "name": "REST API design",
-          "tech": "neutral"
+          "name": "REST APIs"
         },
         {
-          "name": "WebSockets",
-          "tech": "neutral"
+          "name": "Razorpay payments"
         }
       ]
     },
@@ -80,20 +70,16 @@
       "icon": "database",
       "items": [
         {
-          "name": "PostgreSQL",
-          "tech": "pg"
+          "name": "PostgreSQL"
         },
         {
-          "name": "Supabase",
-          "tech": "node"
+          "name": "Prisma ORM"
         },
         {
-          "name": "Prisma ORM",
-          "tech": "prisma"
+          "name": "MongoDB"
         },
         {
-          "name": "MongoDB",
-          "tech": "node"
+          "name": "Mongoose"
         }
       ]
     },
@@ -103,24 +89,16 @@
       "icon": "cloud",
       "items": [
         {
-          "name": "Docker",
-          "tech": "docker"
+          "name": "Cloudflare"
         },
         {
-          "name": "AWS S3",
-          "tech": "neutral"
+          "name": "Vercel"
         },
         {
-          "name": "Render",
-          "tech": "neutral"
+          "name": "GitHub Actions"
         },
         {
-          "name": "Vercel",
-          "tech": "neutral"
-        },
-        {
-          "name": "GitHub Actions (CI/CD)",
-          "tech": "neutral"
+          "name": "CI/CD"
         }
       ]
     },
@@ -130,32 +108,13 @@
       "icon": "wrench",
       "items": [
         {
-          "name": "Git / GitHub",
-          "tech": "neutral"
+          "name": "Git"
         },
         {
-          "name": "Razorpay integration",
-          "tech": "razorpay"
+          "name": "GitHub"
         },
         {
-          "name": "Jest",
-          "tech": "neutral"
-        },
-        {
-          "name": "VS Code",
-          "tech": "neutral"
-        },
-        {
-          "name": "Cursor",
-          "tech": "neutral"
-        },
-        {
-          "name": "Claude",
-          "tech": "neutral"
-        },
-        {
-          "name": "Antigravity",
-          "tech": "neutral"
+          "name": "AI-assisted programming (Claude)"
         }
       ]
     }

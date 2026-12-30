@@ -6,6 +6,7 @@ import {
   useReducer,
   type ReactNode,
 } from 'react'
+import { columns } from '@/lib/grid'
 import { WINDOWS, type WindowId } from '@/lib/windowMeta'
 
 export interface WinState {
@@ -36,18 +37,18 @@ interface State {
 const DOCK_H = 84
 const MARGIN = 24
 
-/** Cascade each new window down-right so a fresh one is never hidden behind the last. */
+/** Snap to the grid. Later windows step down, and one column across, so none hides another. */
 function place(id: WindowId, openCount: number): Omit<WinState, 'z' | 'minimized' | 'maximized'> {
   const vw = typeof window === 'undefined' ? 1440 : window.innerWidth
   const vh = typeof window === 'undefined' ? 900 : window.innerHeight
   const meta = WINDOWS[id]
+  const grid = columns(vw)
 
-  const w = Math.min(meta.w, vw - MARGIN * 2)
+  const step = openCount % 3
+  const x = Math.max(Math.round(grid.x(meta.col)), 128) + step * 28
+  const w = Math.min(Math.max(Math.round(grid.w(meta.span)), 560), vw - x - grid.margin)
   const h = Math.min(meta.h, vh - DOCK_H - MARGIN * 2)
-
-  const offset = (openCount % 5) * 28
-  const x = Math.max(MARGIN, Math.round((vw - w) / 2) + offset - 56)
-  const y = Math.max(MARGIN, Math.round((vh - DOCK_H - h) / 2) + offset - 40)
+  const y = Math.max(MARGIN, Math.min(56 + step * 32, vh - DOCK_H - h - 8))
 
   return { id, x, y, w, h }
 }

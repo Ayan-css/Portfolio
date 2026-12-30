@@ -1,61 +1,33 @@
 import type { ReactNode } from 'react'
 import { ArrowUpRight } from 'lucide-react'
-import { techTagStyle } from '@/lib/tech'
-import type { TechKey } from '@/lib/types'
 
-/** A tech chip coloured by the real brand hue, so colour carries meaning. */
-export function TechTag({ name, tech }: { name: string; tech: TechKey }) {
+export function TechTag({ name }: { name: string }) {
+  return <span className="border-os-line text-os-dim border px-2 py-0.5 whitespace-nowrap">{name}</span>
+}
+
+/** The accent belongs to this button alone, and a window has at most one. */
+export function PrimaryButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <span
-      className="chrome rounded border px-2 py-[3px] text-[11px] whitespace-nowrap"
-      style={techTagStyle(tech)}
-    >
-      {name}
-    </span>
+    <button type="button" onClick={onClick} className="btn-primary">
+      {children}
+    </button>
   )
 }
 
-/** Section heading inside a window: a mono kicker above sans-serif prose. */
-export function SectionHead({
-  kicker,
-  title,
-  children,
-}: {
-  kicker: string
-  title: string
-  children?: ReactNode
-}) {
+export function SectionHead({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <header className="mb-5">
-      <p className="chrome text-accent text-[10.5px] tracking-[0.16em] uppercase">{kicker}</p>
-      <h3 className="mt-1.5 text-[19px] leading-tight font-semibold">{title}</h3>
-      {children && <p className="text-os-dim mt-2 text-[14px] leading-relaxed">{children}</p>}
+    <header className="mb-6">
+      <h3 className="text-sub leading-snug font-semibold text-balance">{title}</h3>
+      {children && <p className="text-os-dim mt-2.5 leading-relaxed">{children}</p>}
     </header>
   )
 }
 
-export function ExternalLink({
-  href,
-  children,
-  primary,
-}: {
-  href: string
-  children: ReactNode
-  primary?: boolean
-}) {
+export function ExternalLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={`chrome inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[11.5px] transition-colors duration-150 ${
-        primary
-          ? 'border-accent/50 bg-accent/10 text-accent hover:bg-accent/20'
-          : 'border-os-line text-os-dim hover:border-os-line-strong hover:text-os-text'
-      }`}
-    >
+    <a href={href} target="_blank" rel="noopener noreferrer" className="btn-quiet inline-flex items-center gap-1.5">
       {children}
-      <ArrowUpRight size={12} strokeWidth={2} />
+      <ArrowUpRight size={16} strokeWidth={2} />
     </a>
   )
 }

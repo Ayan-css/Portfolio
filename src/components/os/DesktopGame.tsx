@@ -1,27 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Volume2, VolumeX } from 'lucide-react'
+import { projects } from '@/lib/data'
+import { asset } from '@/lib/asset'
+import { Bricks, GAMES, Paise, Plane, SnakeCabinet, type Cabinet, type GameId } from '@/lib/arcade'
+import type { ProjectId } from '@/lib/types'
+import type { WindowId } from '@/lib/windowMeta'
+import type { Point, Snake } from '@/lib/snake'
+import { usePip } from '@/hooks/usePip'
+import { useCabinet } from '@/hooks/useCabinet'
 import { useViewport } from '@/hooks/useViewport'
 import { useWindows } from '@/hooks/useWindowManager'
-import type { WindowId } from '@/lib/windowMeta'
 
-const CELL = 16
+const CELL = 18
 const DOCK_H = 84
-const START_MS = 130 // ms per step at length 4
-const FLOOR_MS = 68 // fastest it ever gets
-const GAP = 3 // height of the doorway, in cells
-const BEST_KEY = 'ayanos:snake-best'
-
-/** Pellets cycle the indie palette, so no two in a row look alike. */
-const PELLETS = ['#5fa04e', '#5b9dd9', '#8b7bc7', '#c56a4a', '#e8a33d', '#b4b4be']
-
-type Point = { x: number; y: number }
-type Status = 'idle' | 'playing' | 'paused' | 'over'
-interface Target {
-  id: WindowId
-  x: number
-  y: number
-  w: number
-  h: number
-}
 
 const TURNS: Record<string, Point> = {
   arrowleft: { x: -1, y: 0 }, a: { x: -1, y: 0 },
@@ -30,408 +21,208 @@ const TURNS: Record<string, Point> = {
   arrowdown: { x: 0, y: 1 }, s: { x: 0, y: 1 },
 }
 
-const readBest = () => {
-  try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0
-  } catch {
-    return 0
-  }
+interface Target {
+  id: string
+  live: boolean
+  box: DOMRect
+}
+
+interface Props {
+  active: boolean
+  shown: boolean
+  gameId: GameId
+  onGame: (id: GameId) => void
 }
 
 /**
- * Snake, with a doorway cut into the left wall. Eat inside the arena; steer out
- * through the gap and the desktop becomes the board — drive the head into an
- * icon and it opens that window. The game is a second way to navigate the
- * portfolio rather than a distraction parked next to it.
+ * The home screen is an arcade. In every game the projects are the prizes, and
+ * reaching one runs it. Snake goes further: steer out through the doorway and
+ * the whole desktop becomes the board.
  */
-interface GameProps {
-  /** Whether the game currently owns the keyboard. */
-  active: boolean
-  /** False while a window covers the desktop — the game stays mounted, just hidden. */
-  shown: boolean
-}
-
-export function DesktopGame({ active, shown }: GameProps) {
-  const viewport = useViewport()
+export function DesktopGame({ active, shown, gameId, onGame }: Props) {
+  const { w: vw, h: vh } = useViewport()
   const { open } = useWindows()
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-
-  const areaW = viewport.w
-  // The playfield covers the whole viewport, dock included — otherwise driving
-  // into the dock hits an invisible wall instead of opening anything.
-  const areaH = viewport.h
-
-  const cols = Math.max(20, Math.floor(areaW / CELL))
-  const rows = Math.max(14, Math.floor(areaH / CELL))
-  const bw = Math.min(32, cols - 14)
-  const bh = Math.min(18, rows - 10)
-  const bx = Math.floor((cols - bw) / 2) + 3 // nudged right, clear of the icon column
-  // Centred on the desktop rather than the viewport, so the arena never sits
-  // under the dock even though the snake can travel there.
-  const by = Math.floor((Math.floor((viewport.h - DOCK_H) / CELL) - bh) / 2)
-  const gy = by + Math.floor(bh / 2) - 1 // doorway, centred on the left wall
-
-  const snake = useRef<Point[]>([])
-  const dir = useRef<Point>({ x: 1, y: 0 })
-  const queued = useRef<Point[]>([])
-  const food = useRef<Point>({ x: 0, y: 0 })
-  const pellet = useRef(0)
+  const { play } = usePip()
   const targets = useRef<Target[]>([])
-  const lastHit = useRef<WindowId | null>(null)
-
-  const [status, setStatus] = useState<Status>('idle')
-  const [score, setScore] = useState(0)
-  const [best, setBest] = useState(0)
+  const lastHit = useRef<string | null>(null)
   const [outside, setOutside] = useState(false)
-  const statusRef = useRef<Status>('idle')
-  const outsideRef = useRef(false)
-  statusRef.current = status
 
-  useEffect(() => setBest(readBest()), [])
+  const cols = Math.max(24, Math.floor(vw / CELL))
+  const rows = Math.max(18, Math.floor(vh / CELL))
+  const w = Math.min(32, cols - 12)
+  const h = Math.min(22, rows - 15)
+  // Left of centre on wide screens, which leaves the player its four columns.
+  const x = Math.max(8, vw > 1180 ? Math.floor(cols * 0.36 - w / 2) : Math.floor((cols - w) / 2) + 2)
+  const y = Math.max(5, Math.floor((Math.floor((vh - DOCK_H) / CELL) - h) / 2))
+  const width = w * CELL
+  const height = h * CELL
+  const left = x * CELL
+  const top = y * CELL
 
-  const inArena = useCallback(
-    (p: Point) => p.x >= bx && p.x < bx + bw && p.y >= by && p.y < by + bh,
-    [bx, by, bw, bh],
-  )
-
-  const placeFood = useCallback(() => {
-    const taken = new Set(snake.current.map((p) => `${p.x},${p.y}`))
-    const free: Point[] = []
-    for (let x = bx; x < bx + bw; x += 1) {
-      for (let y = by; y < by + bh; y += 1) {
-        if (!taken.has(`${x},${y}`)) free.push({ x, y })
-      }
-    }
-    if (free.length === 0) return
-    food.current = free[Math.floor(Math.random() * free.length)]
-    pellet.current = (pellet.current + 1) % PELLETS.length
-  }, [bx, by, bw, bh])
-
-  const reset = useCallback(() => {
-    const y = by + Math.floor(bh / 2)
-    const x = bx + Math.floor(bw / 2)
-    snake.current = [
-      { x: x + 1, y },
-      { x, y },
-      { x: x - 1, y },
-      { x: x - 2, y },
-    ]
-    dir.current = { x: 1, y: 0 }
-    queued.current = []
-    outsideRef.current = false
-    lastHit.current = null
-    setOutside(false)
-    setScore(0)
-    placeFood()
-  }, [bx, by, bw, bh, placeFood])
-
-  useEffect(() => {
-    reset()
-  }, [reset])
-
-  // Targets are read from the DOM, so moving or renaming an icon needs no
-  // change here — and an icon that isn't rendered simply isn't a target.
+  // Read from the page, so anything with the attribute is a target by itself.
   const measure = useCallback(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const base = canvas.getBoundingClientRect()
-    if (base.width === 0) return // hidden behind a window; the rects would all be zero
-    targets.current = [...document.querySelectorAll<HTMLElement>('[data-window-id]')].map((el) => {
-      const r = el.getBoundingClientRect()
-      return {
-        id: el.dataset.windowId as WindowId,
-        x: r.left - base.left,
-        y: r.top - base.top,
-        w: r.width,
-        h: r.height,
-      }
-    })
+    targets.current = [...document.querySelectorAll<HTMLElement>('[data-window-id], [data-live-id]')].map((el) => ({
+      id: (el.dataset.liveId ?? el.dataset.windowId)!,
+      live: Boolean(el.dataset.liveId),
+      box: el.getBoundingClientRect(),
+    }))
   }, [])
 
-  useEffect(() => {
-    // The icons stagger in over ~0.3s, so measuring at mount would capture them
-    // mid-slide and put every hitbox 10px off. Measure once they've landed, and
-    // again the moment the snake leaves the arena, which is the only time it matters.
-    measure()
-    const settled = setTimeout(measure, 450)
-    return () => clearTimeout(settled)
-  }, [measure, shown, viewport.w, viewport.h])
-
-  // ── input ────────────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!active) return
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
-      const el = document.activeElement as HTMLElement | null
-      if (el?.tagName === 'INPUT' || el?.tagName === 'TEXTAREA' || el?.isContentEditable) return
-
-      const key = event.key.toLowerCase()
-      const turn = TURNS[key]
-
-      if (turn) {
-        event.preventDefault()
-        // Queue turns rather than applying them, so a fast double-tap around a
-        // corner can't fold the snake back into itself between two steps.
-        const last = queued.current.at(-1) ?? dir.current
-        if (turn.x !== -last.x || turn.y !== -last.y) queued.current.push(turn)
-        if (statusRef.current === 'idle' || statusRef.current === 'paused') setStatus('playing')
+  const onStep = useCallback(
+    (game: Snake) => {
+      if (game.outside && targets.current.length === 0) measure()
+      setOutside(game.outside)
+      if (!game.outside) {
+        targets.current = []
+        lastHit.current = null
         return
       }
+      const px = (game.body[0].x + 0.5) * CELL
+      const py = (game.body[0].y + 0.5) * CELL
+      const hit = targets.current.find(({ box }) => px >= box.left && px <= box.right && py >= box.top && py <= box.bottom)
+      // Coming back leaves the head parked on the icon, so wait until it has left.
+      if (hit && lastHit.current !== hit.id) {
+        lastHit.current = hit.id
+        if (hit.live) play(hit.id as ProjectId)
+        else open(hit.id as WindowId)
+      } else if (!hit) lastHit.current = null
+    },
+    [measure, open, play],
+  )
 
-      if (key === ' ' || key === 'enter') {
+  const cabinet = useMemo<Cabinet>(() => {
+    if (gameId === 'bricks') return new Bricks(width, height)
+    if (gameId === 'plane') return new Plane(width, height)
+    if (gameId === 'paise') return new Paise(width, height)
+    return new SnakeCabinet({ cols, rows, arena: { x, y, w, h }, door: true }, CELL, onStep)
+  }, [gameId, cols, rows, x, y, w, h, width, height, onStep])
+
+  const roams = gameId === 'snake'
+  const { canvas, push, release, press, pause, halt, sound, toggleSound } = useCabinet({
+    cabinet,
+    width: roams ? cols * CELL : width,
+    height: roams ? rows * CELL : height,
+    shown,
+    onFound: play,
+  })
+
+  useEffect(() => {
+    if (!active) {
+      halt()
+      return
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const el = document.activeElement
+      if (el?.matches('input, textarea, iframe')) return
+      const key = event.key.toLowerCase()
+      const to = TURNS[key]
+      if (to) {
         event.preventDefault()
-        if (statusRef.current === 'over') reset()
-        setStatus((s) => (s === 'playing' ? 'paused' : 'playing'))
+        if (!event.repeat) push(to)
       } else if (key === 'p') {
         event.preventDefault()
-        setStatus((s) => (s === 'playing' ? 'paused' : s === 'paused' ? 'playing' : s))
+        pause()
+      } else if (key === ' ' && !el?.matches('button, a')) {
+        event.preventDefault()
+        if (!event.repeat) press()
       }
     }
-
+    const onUp = (event: KeyboardEvent) => {
+      if (TURNS[event.key.toLowerCase()]) release()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [active, reset])
-
-  useEffect(() => {
-    if (!active && statusRef.current === 'playing') setStatus('paused')
-  }, [active])
-
-  // ── loop + render ────────────────────────────────────────────────────────
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = areaW * dpr
-    canvas.height = areaH * dpr
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
-    // Mounted but covered: keep every ref intact, just stop drawing.
-    if (!shown) return
-
-    let raf = 0
-    let last = performance.now()
-    let acc = 0
-
-    const die = () => {
-      setStatus('over')
-      setScore((current) => {
-        if (current > readBest()) {
-          try {
-            localStorage.setItem(BEST_KEY, String(current))
-          } catch {
-            /* private browsing loses the record, not the run */
-          }
-          setBest(current)
-        }
-        return current
-      })
+    window.addEventListener('keyup', onUp)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onUp)
     }
+  }, [active, push, release, press, pause, halt])
 
-    const step = () => {
-      const turn = queued.current.shift()
-      if (turn && (turn.x !== -dir.current.x || turn.y !== -dir.current.y)) dir.current = turn
-
-      const head = snake.current[0]
-      // The screen edge wraps rather than kills: run off one side, come back on
-      // the other. Only the arena wall and the snake itself are fatal.
-      const next = {
-        x: (head.x + dir.current.x + cols) % cols,
-        y: (head.y + dir.current.y + rows) % rows,
-      }
-
-      // The arena wall is solid from both sides; only the doorway lets you through.
-      const wrapped = Math.abs(next.x - head.x) > 1 || Math.abs(next.y - head.y) > 1
-      const wasIn = inArena(head)
-      const willBeIn = inArena(next)
-      if (!wrapped && wasIn !== willBeIn) {
-        const throughDoor =
-          next.y === head.y &&
-          next.y >= gy &&
-          next.y < gy + GAP &&
-          (head.x === bx || next.x === bx) &&
-          dir.current.y === 0
-        if (!throughDoor) return die()
-        outsideRef.current = willBeIn === false
-        if (outsideRef.current) measure()
-        setOutside(outsideRef.current)
-      }
-
-      if (snake.current.some((p, i) => i < snake.current.length - 1 && p.x === next.x && p.y === next.y)) {
-        return die()
-      }
-
-      snake.current.unshift(next)
-
-      // Outside the arena the head is a cursor: drive it into an icon to open it.
-      if (outsideRef.current) {
-        const px = next.x * CELL + CELL / 2
-        const py = next.y * CELL + CELL / 2
-        const hit = targets.current.find(
-          (t) => px >= t.x && px <= t.x + t.w && py >= t.y && py <= t.y + t.h,
-        )
-        // Resuming leaves the head parked on the icon it just opened, so only
-        // fire again once it has actually left that icon's box.
-        if (hit && lastHit.current !== hit.id) {
-          lastHit.current = hit.id
-          open(hit.id)
-        } else if (!hit) {
-          lastHit.current = null
-        }
-      }
-
-      if (!outsideRef.current && next.x === food.current.x && next.y === food.current.y) {
-        setScore((s) => s + 1)
-        placeFood()
-      } else {
-        snake.current.pop()
-      }
-    }
-
-    const draw = () => {
-      ctx.clearRect(0, 0, areaW, areaH)
-
-      // arena frame, with the left wall drawn in two pieces around the doorway
-      const l = bx * CELL
-      const t = by * CELL
-      const r = (bx + bw) * CELL
-      const b = (by + bh) * CELL
-      ctx.strokeStyle = '#2a2a2e'
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      ctx.moveTo(l, t)
-      ctx.lineTo(r, t)
-      ctx.lineTo(r, b)
-      ctx.lineTo(l, b)
-      ctx.lineTo(l, (gy + GAP) * CELL)
-      ctx.moveTo(l, gy * CELL)
-      ctx.lineTo(l, t)
-      ctx.stroke()
-
-      // doorway jambs, so the exit reads as a door rather than a gap in a line
-      ctx.strokeStyle = '#e8a33d'
-      ctx.beginPath()
-      ctx.moveTo(l - 4, gy * CELL)
-      ctx.lineTo(l + 4, gy * CELL)
-      ctx.moveTo(l - 4, (gy + GAP) * CELL)
-      ctx.lineTo(l + 4, (gy + GAP) * CELL)
-      ctx.stroke()
-
-      // The pellet stays drawn even while you're out roaming — it's how you find
-      // your way back in. The icons are left alone; they read as targets already.
-      const color = PELLETS[pellet.current]
-      const { x, y } = food.current
-      ctx.fillStyle = color
-      ctx.fillRect(x * CELL + 3, y * CELL + 3, CELL - 6, CELL - 6)
-      ctx.fillStyle = '#0c0c0d'
-      ctx.fillRect(x * CELL + 6, y * CELL + 6, CELL - 12, CELL - 12)
-
-      snake.current.forEach((p, i) => {
-        ctx.fillStyle = i === 0 ? '#e8a33d' : i % 2 ? '#a06d1f' : '#c4821f'
-        ctx.fillRect(p.x * CELL + 1, p.y * CELL + 1, CELL - 2, CELL - 2)
-      })
-    }
-
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick)
-      const dt = now - last
-      last = now
-
-      if (statusRef.current === 'playing') {
-        // Each segment shaves a little off the step, down to a floor.
-        const pace = Math.max(FLOOR_MS, START_MS - (snake.current.length - 4) * 2.5)
-        acc += dt
-        while (acc >= pace) {
-          acc -= pace
-          if (statusRef.current === 'playing') step()
-        }
-      } else {
-        acc = 0
-      }
-
-      draw()
-    }
-
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [areaW, areaH, cols, rows, bx, by, bw, bh, gy, shown, inArena, placeFood, open, measure])
-
-  const boardLeft = bx * CELL
-  const boardTop = by * CELL
+  const { status, score, best, found } = cabinet
+  const info = GAMES.find((g) => g.id === gameId)!
 
   return (
-    // z-45 puts the snake above the dock but below the command palette. The
-    // layer is pointer-events-none, so the dock stays clickable underneath.
-    <div
-      className={`pointer-events-none absolute inset-0 z-[45] ${shown ? '' : 'hidden'}`}
-    >
+    // Above the dock so the snake can cross it, but it never catches a click.
+    <div className="pointer-events-none absolute inset-0 z-[45]" hidden={!shown}>
       <canvas
-        ref={canvasRef}
+        key={roams ? 'desktop' : 'arena'}
+        ref={canvas}
         role="img"
-        aria-label={`Snake. Score ${score}.`}
-        style={{ width: areaW, height: areaH, display: 'block' }}
+        aria-label={`${info.name}. Score ${score}, ${found.size} of ${projects.length} projects found.`}
+        className={roams ? '' : 'game-frame'}
+        style={roams ? { width: cols * CELL, height: rows * CELL } : { position: 'absolute', left, top, width, height }}
       />
 
-      <div
-        className="chrome text-os-faint absolute flex items-center justify-between text-[11px] tabular-nums"
-        style={{ left: boardLeft, top: boardTop - 22, width: bw * CELL }}
-      >
-        <span>
-          <span className="text-accent">$</span> snake
-        </span>
-        <span>
-          score <span className="text-os-text">{score}</span>
-          {best > 0 && <> · best {best}</>}
-        </span>
+      <div className="absolute flex items-end" style={{ left, top: top - 52, width }}>
+        <div className="game-tabs pointer-events-auto" role="group" aria-label="Choose a game">
+          {GAMES.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={g.id === gameId}
+              // Give the keys back to the game straight away.
+              onClick={(event) => {
+                event.currentTarget.blur()
+                onGame(g.id)
+              }}
+            >
+              {g.name}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label={sound ? 'Turn sound off' : 'Turn sound on'}
+          onClick={(event) => {
+            event.currentTarget.blur()
+            toggleSound()
+          }}
+          className="pip-btn pointer-events-auto -mr-2 mb-1 ml-auto"
+        >
+          {sound ? <Volume2 size={18} /> : <VolumeX size={18} />}
+        </button>
       </div>
 
-      {status !== 'playing' && (
-        <div
-          className="absolute grid place-items-center bg-black/55 px-4 text-center"
-          style={{ left: boardLeft, top: boardTop, width: bw * CELL, height: bh * CELL }}
-        >
-          {status === 'over' ? (
-            <div className="chrome text-[12px] leading-[1.9]">
-              <p className="text-red-400">segmentation fault (core dumped)</p>
-              <p className="text-os-dim">
-                length {snake.current.length} · score {score}
-              </p>
-              <p className="text-os-faint mt-2">
-                <kbd className="border-os-line rounded border px-1 py-0.5">space</kbd> to run it
-                again
-              </p>
-            </div>
-          ) : (
-            <div className="chrome text-[12px] leading-[1.9]">
-              <p className="text-accent">{status === 'paused' ? 'paused' : '$ ./snake'}</p>
-              <p className="text-os-faint">
-                <kbd className="border-os-line rounded border px-1 py-0.5">↑</kbd>{' '}
-                <kbd className="border-os-line rounded border px-1 py-0.5">←</kbd>{' '}
-                <kbd className="border-os-line rounded border px-1 py-0.5">↓</kbd>{' '}
-                <kbd className="border-os-line rounded border px-1 py-0.5">→</kbd> to move
-              </p>
-            </div>
-          )}
+      {(status === 'paused' || status === 'over') && (
+        <div className="term game-note" style={{ left, top, width, height }}>
+          <p className="text-sub font-bold">{status === 'over' ? 'Game over' : 'Paused'}</p>
+          <p className="mt-2">
+            Press {status === 'paused' && gameId !== 'snake' && gameId !== 'paise' ? 'P' : 'space'} to{' '}
+            {status === 'over' ? 'play again' : 'carry on'}
+          </p>
         </div>
       )}
 
-      <p
-        className="chrome text-os-faint absolute text-center text-[11px]"
-        style={{ left: boardLeft, top: (by + bh) * CELL + 12, width: bw * CELL }}
-      >
-        {outside ? (
-          <span className="text-accent">
-            drive the head into an icon to open it · the doorway leads back in
-          </span>
-        ) : (
-          <>
-            eat inside · steer through the{' '}
-            <span className="text-accent">doorway</span> on the left to reach the icons
-          </>
-        )}
-      </p>
+      <div className="term absolute flex items-center gap-4" style={{ left, top: top + height + 12, width }}>
+        {gameId !== 'paise' && <Found found={found} />}
+        <p className="min-w-0 flex-1 truncate">
+          {status === 'demo' ? (
+            <span className="game-blink">Press an arrow key to play</span>
+          ) : roams && outside ? (
+            'Drive into anything to open it'
+          ) : roams && found.size === projects.length ? (
+            'The gap on the left leads out'
+          ) : (
+            info.keys
+          )}
+        </p>
+        <span className="tabular-nums">
+          {score}
+          {best > 0 && <span className="text-os-dim"> / best {best}</span>}
+        </span>
+      </div>
     </div>
+  )
+}
+
+/** Three slots that fill in as the projects are reached. */
+export function Found({ found }: { found: Set<ProjectId> }) {
+  return (
+    <span className="flex shrink-0 gap-2" aria-hidden>
+      {projects.map(({ id }) => (
+        <img key={id} src={asset(`/icons/${id}.svg`)} alt="" width={26} height={26} className={found.has(id) ? '' : 'game-unfound'} />
+      ))}
+    </span>
   )
 }

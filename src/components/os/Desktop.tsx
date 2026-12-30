@@ -1,38 +1,53 @@
 import { useRef } from 'react'
 import { AnimatePresence } from 'framer-motion'
+import { LogOut } from 'lucide-react'
 import { useWindows } from '@/hooks/useWindowManager'
 import { useIsMobile } from '@/hooks/useMediaQuery'
-import { useCursorGlow } from '@/hooks/useCursorGlow'
+import { usePip } from '@/hooks/usePip'
 import { Window } from './Window'
 import { Dock } from './Dock'
 import { DesktopIcons } from './DesktopIcons'
 import { WINDOW_CONTENT } from './registry'
 import { DesktopGame } from './DesktopGame'
+import { Handheld } from './Handheld'
+import type { GameId } from '@/lib/arcade'
+import { LivePip } from './LivePip'
 
 interface DesktopProps {
   onOpenPalette: () => void
   /** The game gives up the keyboard while the palette has it. */
   paletteOpen: boolean
+  gameId: GameId
+  onGame: (id: GameId) => void
+  /** Clear everything away and go back to the game. */
+  onPlay: () => void
+  onLeave: () => void
 }
 
-export function Desktop({ onOpenPalette, paletteOpen }: DesktopProps) {
+/** Transparent on purpose: the drifting pages behind it are the wallpaper. */
+export function Desktop({ onOpenPalette, paletteOpen, gameId, onGame, onPlay, onLeave }: DesktopProps) {
   const { windows, topId } = useWindows()
+  const { id: running, large } = usePip()
   const surface = useRef<HTMLDivElement>(null)
-  const shell = useRef<HTMLDivElement>(null)
   const isMobile = useIsMobile()
-  const glowing = useCursorGlow(shell)
 
   // On mobile only the focused window is on screen — stacked sheets would trap scroll.
-  const visible = windows.filter(
-    (win) => !win.minimized && (!isMobile || win.id === topId),
-  )
+  const visible = windows.filter((win) => !win.minimized && (!isMobile || win.id === topId))
+  // A small player can sit beside the game. A large one covers it.
+  const clear = visible.length === 0 && !(running && large)
 
   return (
-    <div
-      ref={shell}
-      className={`os-wallpaper relative h-full w-full overflow-hidden ${glowing ? "os-glow" : ""}`}
-    >
-      <div ref={surface} className="absolute inset-0 bottom-[84px]">
+    <div className="relative h-full w-full overflow-hidden">
+      {isMobile ? (
+        <Handheld shown={clear} gameId={gameId} onGame={onGame} onLeave={onLeave} />
+      ) : (
+        <button type="button" onClick={onLeave} className="desk-leave">
+            <LogOut size={17} strokeWidth={1.8} />
+            Leave
+          </button>
+      )}
+
+      <div ref={surface} className={`absolute inset-0 bottom-[84px] ${isMobile ? 'pointer-events-none' : ''}`}>
         {!isMobile && <DesktopIcons />}
 
         <AnimatePresence>
@@ -47,32 +62,11 @@ export function Desktop({ onOpenPalette, paletteOpen }: DesktopProps) {
         </AnimatePresence>
       </div>
 
-      {isMobile && visible.length === 0 && <MobileHome />}
-      {/* Always mounted on desktop: hiding it rather than unmounting is what
-          lets the same snake carry on after you close a window. */}
-      {!isMobile && (
-        <DesktopGame
-          active={!paletteOpen && visible.length === 0}
-          shown={visible.length === 0}
-        />
-      )}
+      {/* Kept mounted: opening something pauses the run rather than ending it. */}
+      {!isMobile && <DesktopGame active={clear && !paletteOpen} shown={clear} gameId={gameId} onGame={onGame} />}
 
-      <Dock onOpenPalette={onOpenPalette} />
-    </div>
-  )
-}
-
-function MobileHome() {
-  return (
-    <div className="flex h-full flex-col justify-center px-7 pb-28">
-      <p className="chrome text-accent text-[11px] tracking-widest uppercase">AyanOS 1.0.0</p>
-      <h1 className="mt-3 text-[26px] leading-tight font-semibold">
-        Ansari Mohd Ayan Nasiruddin
-      </h1>
-      <p className="text-os-dim mt-2 text-[15px]">
-        Full-stack developer. Built PrintOK — print-on-demand with no new hardware.
-      </p>
-      <p className="chrome text-os-faint mt-6 text-[11.5px]">tap a module below to open it</p>
+      <Dock onOpenPalette={onOpenPalette} onPlay={onPlay} playing={clear} />
+      <LivePip />
     </div>
   )
 }

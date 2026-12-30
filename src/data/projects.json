@@ -1,271 +1,120 @@
 {
-  "flagship": {
-    "id": "printok",
-    "name": "PrintOK",
-    "file": "PrintOK.app",
-    "tagline": "Hardware-free print-on-demand.",
-    "status": "pre-launch",
-    "statusNote": "Built, deployed and tested end to end. Not yet running in a real shop — no live customers to claim.",
-    "summary": "A customer walks into a print shop, scans a QR code, uploads their file and pays from their own phone. A background agent on the shop's existing Windows PC picks the job up and prints it. No new hardware, no counter queue, no USB stick.",
-    "problem": "Print shops already own a Windows PC and a printer. The usual fix for queueing is a kiosk or a dedicated print server — more hardware to buy, install and support.",
-    "approach": "Put the ordering flow on the customer's phone and the printing on the machine the shop already has. The only thing installed at the shop is a small .NET agent, paired to that shop and revocable, which polls for jobs it's allowed to print.",
-    "links": [
-      {
-        "label": "Live deployment",
-        "href": "https://print-ok-customer-web.vercel.app",
-        "kind": "live"
+  "projects": [
+    {
+      "id": "printok",
+      "name": "PrintOK",
+      "tagline": "Print shops take paid orders from a customer’s phone.",
+      "summary": "A customer scans the code on the counter, uploads a file and pays on their own phone. A small Windows program on the PC the shop already owns picks the job up and prints it. There is no new hardware to buy.",
+      "stage": "Live on the web, and it has printed its first real page. No shop is using it yet.",
+      "url": "https://printok.store",
+      "repo": "https://github.com/Ayan-css/PrintOK",
+      "live": {
+        "src": "https://printok.store/",
+        "view": "desktop",
+        "still": "/live/printok.webp",
+        "stillAlt": "The PrintOK home page: Turn your printer into a self-service counter."
       },
-      {
-        "label": "Source",
-        "href": "https://github.com/Ayan-css/PrintOK",
-        "kind": "repo"
-      }
-    ],
-    "stack": [
-      {
-        "name": "Node.js",
-        "tech": "node"
+      "stack": [
+        "TypeScript",
+        "Node.js",
+        "Express",
+        "Prisma",
+        "Cloudflare",
+        "Razorpay",
+        "AI-assisted"
+      ],
+      "skills": [
+        "languages",
+        "backend",
+        "databases",
+        "cloud",
+        "tools"
+      ],
+      "color": "#e5006f"
+    },
+    {
+      "id": "stacky",
+      "name": "Stacky",
+      "tagline": "Sticky notes that never leave your browser.",
+      "summary": "A fast notes app with tags, search, pinning and keyboard shortcuts. Everything is stored on your own device, so there is no account and no server holding your notes.",
+      "stage": "Live and free to use.",
+      "url": "https://stackynotes.vercel.app",
+      "repo": "https://github.com/Ayan-css/Stacky",
+      "live": {
+        "src": "https://stackynotes.vercel.app/",
+        "view": "desktop"
       },
-      {
-        "name": "Express",
-        "tech": "node"
+      "stack": [
+        "TypeScript",
+        "Angular",
+        "Browser storage",
+        "AI-assisted"
+      ],
+      "skills": [
+        "languages"
+      ],
+      "color": "#ffdf43"
+    },
+    {
+      "id": "jamaat-saathi",
+      "name": "Jamaat Saathi",
+      "tagline": "Attendance, timings and decisions for one local group.",
+      "summary": "A private app in English, Urdu and Hindi, for Android with a website beside it. It keeps a local group’s attendance, timings and meeting decisions. Nobody gets in without being approved.",
+      "stage": "Hosted privately, because it is made to hold real people’s details. What runs here is its interactive preview, with made-up names.",
+      "url": "",
+      "repo": "",
+      "live": {
+        "src": "/live/jamaat-saathi.html#screen=home&lang=en",
+        "view": "phone",
+        "preview": true
       },
-      {
-        "name": "TypeScript",
-        "tech": "ts"
-      },
-      {
-        "name": "Prisma",
-        "tech": "prisma"
-      },
-      {
-        "name": "PostgreSQL",
-        "tech": "pg"
-      },
-      {
-        "name": "C# .NET 8",
-        "tech": "csharp"
-      },
-      {
-        "name": "Docker",
-        "tech": "docker"
-      },
-      {
-        "name": "Razorpay",
-        "tech": "razorpay"
-      }
-    ],
-    "skills": [
-      "languages",
-      "backend",
-      "databases",
-      "cloud",
-      "tools"
-    ],
-    "decisions": [
-      {
-        "id": "decoupled-state",
-        "title": "Payment state and print state are decoupled",
-        "short": "Two independent state machines, never one.",
-        "detail": "A paid job and a printed job are different facts. Collapsing them into a single status field means a retry, a webhook replay or a printer jam can charge a customer twice or print a job nobody paid for. Payment transitions are owned by the Razorpay webhook; print transitions are owned by the agent. Neither can advance the other's state."
-      },
-      {
-        "id": "integer-paise",
-        "title": "Pricing is stored in integer paise",
-        "short": "No floats anywhere near money.",
-        "detail": "₹12.40 is stored as 1240, not 12.4. Floating point rounding on a per-page rate multiplied by page count drifts, and a drifting total is a dispute with a customer standing at the counter. Every amount in the database, the API and the gateway call is an integer."
-      },
-      {
-        "id": "frozen-rate-card",
-        "title": "The rate card is frozen at quote time",
-        "short": "The price you were shown is the price you pay.",
-        "detail": "A shop can change its rates at any moment. If pricing were recomputed at capture time, a customer could be quoted one amount and charged another. The rate card in effect is snapshotted onto the job when the quote is generated, so the job carries its own pricing forever."
-      }
-    ],
-    "proof": [
-      {
-        "label": "43 automated tests",
-        "detail": "Including a dedicated PostgreSQL integration suite that runs against a real database, not mocks."
-      },
-      {
-        "label": "REST API across the whole job lifecycle",
-        "detail": "Express + TypeScript + Prisma/PostgreSQL, covering job lifecycle, agent pairing and credential revocation, with an admin console on top."
-      },
-      {
-        "label": "CI/CD on GitHub Actions",
-        "detail": "Every push to main runs the suite before deploying, and ships the Windows agent to GitHub Releases."
-      },
-      {
-        "label": "Multi-service deployment",
-        "detail": "API on Render, frontend on Vercel, database and storage on Supabase — with the order-to-payment flow validated end to end."
-      }
-    ],
-    "walkthrough": [
-      {
-        "id": "scan",
-        "label": "Scan",
-        "command": "GET /s/:shopSlug",
-        "caption": "Customer scans the shop's QR code. No app install, no account.",
-        "screen": "qr"
-      },
-      {
-        "id": "upload",
-        "label": "Upload",
-        "command": "POST /jobs  →  signed S3 URL",
-        "caption": "File goes straight to AWS S3 via a signed URL. The API only ever sees metadata.",
-        "screen": "upload"
-      },
-      {
-        "id": "quote",
-        "label": "Quote",
-        "command": "rateCard frozen → total = 1240 paise",
-        "caption": "Page count and options resolve against the shop's current rate card. That card is snapshotted onto the job.",
-        "screen": "quote"
-      },
-      {
-        "id": "pay",
-        "label": "Pay",
-        "command": "Razorpay order → webhook: payment.captured",
-        "caption": "Payment state advances only on the verified webhook — never on the browser's word.",
-        "screen": "pay"
-      },
-      {
-        "id": "queued",
-        "label": "Queued",
-        "command": "printState: PENDING",
-        "caption": "The job enters the shop's print queue. Payment is settled; nothing has printed yet.",
-        "screen": "queued"
-      },
-      {
-        "id": "agent",
-        "label": "Agent prints",
-        "command": "agent poll → claim → printState: PRINTED",
-        "caption": "The paired .NET agent on the shop's own Windows PC claims the job and sends it to the existing printer.",
-        "screen": "agent"
-      }
-    ]
-  },
-  "porejects": {
-    "folder": "Porejects",
-    "note": "Practice work — six standalone apps built to learn a specific thing, all in one repo. Grouped on purpose: none of these is PrintOK-scale.",
-    "items": [
-      {
-        "id": "expense-tracker",
-        "name": "Expense Tracker",
-        "file": "expense-tracker",
-        "learned": "Categorised spending with running totals and persisted state.",
-        "note": "Built to get comfortable with derived state and localStorage persistence.",
-        "stack": [
-          "JavaScript",
-          "HTML",
-          "CSS"
-        ],
-        "skills": [
-          "languages",
-          "frontend"
-        ],
-        "repo": "https://github.com/Ayan-css/Porejects",
-        "screenshot": "",
-        "progress": "mid-progress"
-      },
-      {
-        "id": "ecommerce-cart",
-        "name": "E-commerce Cart",
-        "file": "ecommerce-cart",
-        "learned": "Cart add/remove/quantity logic with a live order total.",
-        "note": "The exercise was keeping one source of truth for the cart instead of scattering counts across components.",
-        "stack": [
-          "JavaScript",
-          "HTML",
-          "CSS"
-        ],
-        "skills": [
-          "languages",
-          "frontend"
-        ],
-        "repo": "https://github.com/Ayan-css/Porejects",
-        "screenshot": "",
-        "progress": "mid-progress"
-      },
-      {
-        "id": "todo-app",
-        "name": "To-Do App",
-        "file": "todo-app",
-        "learned": "CRUD, filtering and completion state — the classic baseline.",
-        "note": "First app where state lived in one place rather than in the DOM.",
-        "stack": [
-          "JavaScript",
-          "HTML",
-          "CSS"
-        ],
-        "skills": [
-          "languages",
-          "frontend"
-        ],
-        "repo": "https://github.com/Ayan-css/Porejects",
-        "screenshot": "",
-        "progress": ""
-      },
-      {
-        "id": "weather-app",
-        "name": "Weather App",
-        "file": "weather-app",
-        "learned": "Consuming a third-party REST API with loading and error states.",
-        "note": "Where async handling and \"what does this look like when the request fails\" clicked.",
-        "stack": [
-          "JavaScript",
-          "HTML",
-          "CSS",
-          "REST API"
-        ],
-        "skills": [
-          "languages",
-          "frontend",
-          "backend"
-        ],
-        "repo": "https://github.com/Ayan-css/Porejects",
-        "screenshot": "",
-        "progress": ""
-      },
-      {
-        "id": "quiz-app",
-        "name": "Quiz App",
-        "file": "quiz-app",
-        "learned": "Question flow, scoring and per-answer feedback.",
-        "note": "Practice at modelling a multi-step flow as data instead of hardcoded screens.",
-        "stack": [
-          "JavaScript",
-          "HTML",
-          "CSS"
-        ],
-        "skills": [
-          "languages",
-          "frontend"
-        ],
-        "repo": "https://github.com/Ayan-css/Porejects",
-        "screenshot": "",
-        "progress": "mid-progress"
-      },
-      {
-        "id": "project-management",
-        "name": "Project Management Tool",
-        "file": "project-management",
-        "learned": "Tasks grouped by status, moved between columns.",
-        "note": "Largest of the practice set — the one that made a real backend feel necessary.",
-        "stack": [
-          "JavaScript",
-          "HTML",
-          "CSS"
-        ],
-        "skills": [
-          "languages",
-          "frontend"
-        ],
-        "repo": "https://github.com/Ayan-css/Porejects",
-        "screenshot": "",
-        "progress": "mid-progress"
-      }
-    ],
-    "progressNote": "Set progress to \"mid-progress\" on anything you started and stopped. It gets a headstone and drops in like one; an empty value claims nothing."
-  }
+      "stack": [
+        "React",
+        "TypeScript",
+        "Cloudflare",
+        "AI-assisted"
+      ],
+      "skills": [
+        "languages",
+        "frontend",
+        "cloud"
+      ],
+      "color": "#3f6fc4"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decoupled-state",
+      "title": "Paid and printed are separate facts",
+      "detail": "Payment and print each have their own state and their own allowed moves, and neither is ever worked out from the other. A repeated payment event is recognised and ignored. If the printer jams and it is unclear whether the page came out, the job goes to a person instead of printing again."
+    },
+    {
+      "id": "integer-paise",
+      "title": "Money is counted in whole paise",
+      "detail": "₹2.00 is stored as 200. Decimals drift when a rate is multiplied by a page count, and a wrong total means an argument at the counter. Every amount in the database, the API and the payment call is a whole number."
+    },
+    {
+      "id": "frozen-rate-card",
+      "title": "The price you saw is the price you pay",
+      "detail": "A shop can change its rates at any moment, so the rates are copied onto the job when it is quoted. A later change can’t touch an order that already exists."
+    }
+  ],
+  "proof": [
+    {
+      "label": "Hosting",
+      "detail": "The API and website run on Cloudflare and deploy on every push to main."
+    },
+    {
+      "label": "Payments",
+      "detail": "Razorpay for UPI and cards. A payment counts only once Razorpay’s signed message confirms it."
+    },
+    {
+      "label": "Shop PCs",
+      "detail": "Each one has its own key that can be cancelled, and only ever connects outward."
+    },
+    {
+      "label": "Real printing",
+      "detail": "It has printed a real page on a real printer."
+    }
+  ]
 }

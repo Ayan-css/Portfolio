@@ -2,28 +2,25 @@ import { motion } from 'framer-motion'
 import { Award, GraduationCap, Presentation, Users, type LucideIcon } from 'lucide-react'
 import { timeline } from '@/lib/data'
 import type { TimelineKind } from '@/lib/types'
-import { SectionHead, Pane } from '@/components/ui'
+import { SectionHead } from '@/components/ui'
 
-/** Colour is the category here, so the rail can be read without the labels. */
-const KIND: Record<TimelineKind, { Icon: LucideIcon; label: string; color: string }> = {
-  education: { Icon: GraduationCap, label: 'education', color: '#5b9dd9' },
-  leadership: { Icon: Users, label: 'leadership', color: '#e8a33d' },
-  teaching: { Icon: Presentation, label: 'teaching', color: '#5fa04e' },
-  certification: { Icon: Award, label: 'certification', color: '#8b7bc7' },
+const KIND: Record<TimelineKind, { Icon: LucideIcon; label: string }> = {
+  education: { Icon: GraduationCap, label: 'Education' },
+  leadership: { Icon: Users, label: 'Leadership' },
+  teaching: { Icon: Presentation, label: 'Teaching' },
+  certification: { Icon: Award, label: 'Certification' },
 }
 
 export function Timeline() {
   return (
-    <Pane>
-      <SectionHead kicker="timeline.log" title="Education & leadership">
-        Straight from the resume — every line below is something that actually happened.
-      </SectionHead>
+    <section className="mt-10">
+      <SectionHead title="College, teaching and certificates" />
 
       <ol className="relative">
         <span aria-hidden className="bg-os-line absolute top-2 bottom-2 left-[7px] w-px" />
 
         {timeline.map((entry, index) => {
-          const { Icon, label, color } = KIND[entry.kind]
+          const { Icon, label } = KIND[entry.kind]
           return (
             <motion.li
               key={entry.id}
@@ -34,40 +31,39 @@ export function Timeline() {
             >
               <span
                 aria-hidden
-                className="bg-os-bg absolute top-1.5 left-0 grid h-[15px] w-[15px] place-items-center rounded-full border"
-                style={{ borderColor: entry.current ? color : `${color}59` }}
+                className="bg-os-bg absolute top-1.5 left-0 grid h-[15px] w-[15px] place-items-center rounded-full border border-os-line-strong"
+                
               >
                 <span
-                  className="h-[5px] w-[5px] rounded-full"
-                  style={{ backgroundColor: color, opacity: entry.current ? 1 : 0.45 }}
+                  className={`h-[7px] w-[7px] rounded-full ${entry.current ? 'bg-accent' : 'bg-os-line-strong'}`}
+                  
                 />
               </span>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Icon size={13} strokeWidth={1.9} style={{ color }} />
+                <Icon size={16} strokeWidth={1.9} />
                 <span
-                  className="chrome text-[10px] tracking-[0.14em] uppercase"
-                  style={{ color, opacity: 0.85 }}
+                  className="chrome text-body"
                 >
                   {label}
                 </span>
                 {entry.period && (
-                  <span className="chrome text-os-faint text-[10.5px]">· {entry.period}</span>
+                  <span className="chrome text-os-faint text-body">{entry.period}</span>
                 )}
               </div>
 
-              <h4 className="mt-1.5 text-[15px] leading-snug font-semibold">{entry.title}</h4>
-              {entry.org && <p className="text-os-dim mt-0.5 text-[13.5px]">{entry.org}</p>}
+              <h4 className="mt-1.5 text-body leading-snug font-semibold">{entry.title}</h4>
+              {entry.org && <p className="text-os-dim mt-0.5 text-body">{entry.org}</p>}
 
               {(entry.status || entry.detail) && (
-                <p className="chrome text-os-faint mt-2 text-[11.5px]">
-                  {[entry.status, entry.detail].filter(Boolean).join('  ·  ')}
+                <p className="chrome text-os-faint mt-2 text-body">
+                  {[entry.status, entry.detail].filter(Boolean).join('. ')}
                 </p>
               )}
             </motion.li>
           )
         })}
       </ol>
-    </Pane>
+    </section>
   )
 }

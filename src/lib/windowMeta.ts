@@ -3,13 +3,13 @@
  * window manager and the content registry can import it without a cycle.
  */
 export const WINDOWS = {
-  about: { label: 'About', title: 'about.md', w: 640, h: 540, dock: true },
-  stack: { label: 'Stack', title: 'stack — installed packages', w: 780, h: 620, dock: true },
-  projects: { label: 'Projects', title: '~/projects', w: 780, h: 540, dock: true },
-  timeline: { label: 'Timeline', title: 'timeline.log', w: 700, h: 580, dock: true },
-  contact: { label: 'Contact', title: 'ayan@ayanos: ~/contact', w: 700, h: 560, dock: true },
-  printok: { label: 'PrintOK', title: 'PrintOK.app', w: 1060, h: 700, dock: false },
-  porejects: { label: 'Porejects', title: '~/projects/Porejects', w: 740, h: 540, dock: false },
+  // col and span place each window on the 12-column grid. Column 1 is the icons',
+  // and 9 to 12 are left for the player, so the two never fight.
+  about: { label: 'About', title: 'About', col: 2, span: 6, h: 640, dock: true },
+  projects: { label: 'Projects', title: 'Projects', col: 2, span: 7, h: 640, dock: true },
+  stack: { label: 'Stack', title: 'Stack', col: 2, span: 7, h: 600, dock: true },
+  contact: { label: 'Contact', title: 'Contact', col: 2, span: 6, h: 620, dock: true },
+  printok: { label: 'How PrintOK works', title: 'How PrintOK works', col: 2, span: 7, h: 700, dock: false },
 } as const
 
 export type WindowId = keyof typeof WINDOWS
