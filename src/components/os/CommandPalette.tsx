@@ -3,17 +3,18 @@ import { motion } from 'framer-motion'
 import { CornerDownLeft } from 'lucide-react'
 import { useWindows } from '@/hooks/useWindowManager'
 import { buildCommands, filterCommands, type Command } from '@/lib/commands'
+import type { GameId } from '@/lib/arcade'
 import { usePip } from '@/hooks/usePip'
 import { useReducedMotion } from '@/hooks/useMediaQuery'
 
 export function CommandPalette({
   onClose,
   onLeave,
-  onSnake,
+  onGame,
 }: {
   onClose: () => void
   onLeave: () => void
-  onSnake: () => void
+  onGame: (id: GameId) => void
 }) {
   const { open, closeAll } = useWindows()
   const { play } = usePip()
@@ -23,7 +24,7 @@ export function CommandPalette({
   const [output, setOutput] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
-  const commands = useMemo(() => buildCommands({ open, closeAll, play, onLeave, onSnake }), [open, closeAll, play, onLeave, onSnake])
+  const commands = useMemo(() => buildCommands({ open, closeAll, play, onLeave, onGame }), [open, closeAll, play, onLeave, onGame])
   const results = useMemo(() => filterCommands(commands, query), [commands, query])
 
   // Keep the highlight in range as the result list shrinks under the query.

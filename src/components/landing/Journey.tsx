@@ -23,6 +23,8 @@ export function Journey() {
   const [lit, setLit] = useState(false)
   const [inside, setInside] = useState(startsInside)
   const [near, setNear] = useState(startsInside)
+  /** The console is on screen and the page waits behind it. */
+  const [booting, setBooting] = useState(() => !startsInside())
   const leaving = useRef(false)
 
   const { scrollYProgress: p } = useScroll({ target: track, offset: ['start start', 'end end'] })
@@ -48,6 +50,8 @@ export function Journey() {
     if (!el) return
     let gone = false
     let teardown = () => {}
+    const boots = !reduced && !startsInside()
+    if (!boots) setBooting(false)
 
     void Promise.all([
       import('@/three/Stage'),
@@ -57,6 +61,7 @@ export function Journey() {
         if (gone) return
         const s = new Stage(el, reduced)
         stage.current = s
+        if (boots) s.boot(() => setBooting(false))
         const box = el.parentElement!
         const fit = () => s.resize(box.clientWidth, box.clientHeight)
         const watch = new ResizeObserver(fit)
@@ -83,13 +88,30 @@ export function Journey() {
         }
       })
       // No WebGL: the page still reads and works, on a plain background.
-      .catch((error: unknown) => console.warn('3D scene unavailable', error))
+      .catch((error: unknown) => {
+        console.warn('3D scene unavailable', error)
+        if (!gone) setBooting(false)
+      })
 
     return () => {
       gone = true
       teardown()
     }
   }, [reduced, p])
+
+  // Anything at all skips the loading screen, and nothing scrolls until it's done.
+  useEffect(() => {
+    if (!booting) return
+    const root = document.documentElement
+    root.classList.add('is-booting')
+    const skip = () => stage.current?.skipBoot()
+    const events = ['keydown', 'pointerdown', 'wheel'] as const
+    events.forEach((name) => window.addEventListener(name, skip, { passive: true }))
+    return () => {
+      root.classList.remove('is-booting')
+      events.forEach((name) => window.removeEventListener(name, skip))
+    }
+  }, [booting])
 
   // Inside, the page stops scrolling so a stray swipe can't throw you out.
   useEffect(() => {
@@ -142,11 +164,11 @@ export function Journey() {
   let letter = 0
 
   return (
-    <div ref={track} className="journey">
+    <div ref={track} className="journey" data-booting={booting || undefined}>
       <div className="journey-view">
         <canvas ref={canvas} aria-hidden className="journey-canvas" data-lit={lit || undefined} />
 
-        <motion.main className="hero grid12" style={{ opacity: heroFade, y: heroShift }} inert={inside}>
+        <motion.main className="hero grid12" style={{ opacity: heroFade, y: heroShift }} inert={inside || booting}>
           <h1 className="hero-name">
             <span className="sr-only">{profile.short}</span>
             {profile.short.split(' ').map((word) => (
@@ -167,6 +189,12 @@ export function Journey() {
             <EnterButton onEnter={enter} />
           </div>
         </motion.main>
+
+        {booting && (
+          <p className="boot-hint term" role="status">
+            {lit ? 'Press anything to skip' : 'Loading'}
+          </p>
+        )}
 
         <motion.div className="beat grid12" style={{ opacity: beatFade, y: beatShift }} aria-hidden={inside}>
           <p className="text-sub leading-snug font-medium text-balance">{profile.beat}</p>

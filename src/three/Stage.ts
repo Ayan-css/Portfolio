@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { Console } from './Console'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 /**
@@ -78,6 +79,10 @@ export class Stage {
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 60)
   private inner = new THREE.PerspectiveCamera(46, 1, 0.1, 90)
   private target = new THREE.WebGLRenderTarget(16, 16, { samples: 4, type: THREE.HalfFloatType })
+  /** What the loading console's screen looks onto. Dropped once it is done. */
+  private preview: THREE.WebGLRenderTarget | null = null
+  private console: Console | null = null
+  private onBooted: (() => void) | null = null
   private monitor = new THREE.Group()
   private printer = new THREE.Group()
   private keyboard = new THREE.Group()
@@ -382,6 +387,10 @@ export class Stage {
     this.printer.scale.setScalar(tall ? 0.6 : 1)
     this.keyboard.visible = !tall
     this.keyboard.position.set(1.5, 0, 1.2)
+    if (this.console && this.preview) {
+      this.preview.setSize(Math.round(w * dpr), Math.round(h * dpr))
+      this.console.resize(this.aspect, this.preview.texture)
+    }
     this.camera.aspect = this.inner.aspect = this.aspect
     this.inner.updateProjectionMatrix()
     const fog = this.outside.fog as THREE.Fog
@@ -407,6 +416,26 @@ export class Stage {
       const n = Math.abs(tx - x) + Math.abs(ty - y)
       for (let k = 0; k < n; k += 1) this.path.push(new THREE.Vector2(x + Math.sign(tx - x) * k, y + Math.sign(ty - y) * k))
     })
+  }
+
+  /** Play the loading screen over the desk. Call before the first resize. */
+  boot(done: () => void) {
+    this.preview = new THREE.WebGLRenderTarget(16, 16, { samples: 4, type: THREE.HalfFloatType })
+    this.console = new Console(this.outside.environment!)
+    this.onBooted = done
+  }
+
+  skipBoot() {
+    this.console?.skip()
+    this.kick()
+  }
+
+  private endBoot() {
+    this.console?.dispose()
+    this.preview?.dispose()
+    this.console = this.preview = null
+    this.onBooted?.()
+    this.onBooted = null
   }
 
   /** 0 is the desk, 1 is inside the screen. */
@@ -528,14 +557,30 @@ export class Stage {
     } else {
       this.renderer.setRenderTarget(this.target)
       this.renderer.render(this.inside, this.inner)
-      this.renderer.setRenderTarget(null)
-      this.renderer.render(this.outside, this.camera)
+      const { console, preview } = this
+      if (console && preview) {
+        const through = console.step(Math.min(dt, 0.1))
+        // The desk is only drawn once it can be seen.
+        if (console.time > 3.4) {
+          this.renderer.setRenderTarget(preview)
+          this.renderer.render(this.outside, this.camera)
+        }
+        this.renderer.setRenderTarget(null)
+        if (through) this.renderer.render(this.outside, this.camera)
+        else this.renderer.render(console.scene, console.camera)
+        if (through) this.endBoot()
+      } else {
+        this.renderer.setRenderTarget(null)
+        this.renderer.render(this.outside, this.camera)
+      }
     }
-    if (!this.reduced || this.shown !== this.progress) this.kick()
+    if (!this.reduced || this.console || this.shown !== this.progress) this.kick()
   }
 
   dispose() {
     this.stop()
+    this.console?.dispose()
+    this.preview?.dispose()
     this.junk.forEach((item) => item.dispose())
     this.target.dispose()
     this.pages.dispose()

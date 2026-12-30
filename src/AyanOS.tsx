@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion'
 import { WindowManagerProvider, useWindows } from '@/hooks/useWindowManager'
 import { SkillFilterProvider } from '@/hooks/useSkillFilter'
 import { PipProvider, usePip } from '@/hooks/usePip'
+import type { GameId } from '@/lib/arcade'
 import { useShortcuts } from '@/hooks/useShortcuts'
 import { useIsMobile } from '@/hooks/useMediaQuery'
 import { Desktop } from '@/components/os/Desktop'
@@ -30,6 +31,7 @@ export function AyanOS(props: Props) {
 /** Inside the providers, so shortcuts and the palette can drive everything. */
 function Shell({ inside, onLeave }: Props) {
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [gameId, setGameId] = useState<GameId>('snake')
   const { closeAll } = useWindows()
   const { play, stop } = usePip()
   const isMobile = useIsMobile()
@@ -49,10 +51,15 @@ function Shell({ inside, onLeave }: Props) {
     return () => clearTimeout(later)
   }, [inside, isMobile, play])
 
-  const playSnake = useCallback(() => {
-    closeAll()
-    stop()
-  }, [closeAll, stop])
+  /** Clear the desk and go back to the arcade, changing game if asked. */
+  const playGame = useCallback(
+    (id?: GameId) => {
+      closeAll()
+      stop()
+      if (id) setGameId(id)
+    },
+    [closeAll, stop],
+  )
 
   useShortcuts({
     enabled: inside,
@@ -66,12 +73,14 @@ function Shell({ inside, onLeave }: Props) {
       <Desktop
         onOpenPalette={openPalette}
         paletteOpen={paletteOpen}
-        onPlay={playSnake}
+        gameId={gameId}
+        onGame={setGameId}
+        onPlay={() => playGame()}
         onLeave={onLeave}
       />
       <AnimatePresence>
         {paletteOpen && (
-          <CommandPalette onClose={closePalette} onLeave={onLeave} onSnake={playSnake} />
+          <CommandPalette onClose={closePalette} onLeave={onLeave} onGame={playGame} />
         )}
       </AnimatePresence>
       {inside && !isMobile && <ContextMenu onOpenPalette={openPalette} />}

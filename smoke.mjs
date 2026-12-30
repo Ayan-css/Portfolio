@@ -138,6 +138,71 @@ try {
     assert.equal(game.status, 'playing')
   })
 
+  // ── the rest of the arcade ──
+  const { Bricks, Plane, Paise, money, GAMES } = await load('/src/lib/arcade.ts')
+  const run = (game, seconds) => {
+    const seen = {}
+    for (let i = 0; i < seconds * 60; i += 1) seen.found = game.tick(1000 / 60).found ?? seen.found
+    return seen
+  }
+
+  await check('arcade: every demo plays for ten minutes without ending or scoring', () => {
+    assert.equal(GAMES.length, 4)
+    for (const Game of [Bricks, Plane, Paise]) {
+      const game = new Game(324, 234)
+      run(game, 600)
+      assert.equal(game.status, 'demo', Game.name)
+      assert.equal(game.score, 0, Game.name)
+    }
+  })
+
+  await check('bricks: all three projects are in the wall, and breaking one finds it', () => {
+    const game = new Bricks(576, 396)
+    game.press()
+    assert.equal(game.bricks.filter((b) => b.id).length, 3)
+    const goal = game.bricks.find((b) => b.id === 'stacky')
+    for (const b of game.bricks) if (b !== goal) b.alive = b.y === 0
+    game.press()
+    Object.assign(game.ball, { x: ((goal.x + 0.5) * 576) / 9, y: 200, vx: 0, vy: -300 })
+    assert.equal(run(game, 1).found, 'stacky')
+    assert.ok(game.score >= 5)
+  })
+
+  await check('bricks: the ball never escapes, and three misses end it', () => {
+    const game = new Bricks(576, 396)
+    game.press()
+    for (let i = 0; i < 3; i += 1) {
+      game.press()
+      Object.assign(game.ball, { x: 5, y: 390, vx: 0, vy: 300 })
+      game.paddle = 500
+      run(game, 1)
+    }
+    assert.equal(game.status, 'over')
+  })
+
+  await check('plane: doing nothing crashes, and a project in a gap is collected', () => {
+    const idle = new Plane(576, 396)
+    idle.press()
+    run(idle, 4)
+    assert.equal(idle.status, 'over')
+
+    const game = new Plane(576, 396)
+    game.press()
+    game.gates = [{ x: 576 * 0.24 - 20, gap: game.y, id: 'printok', passed: false }, { x: 900, gap: 200, passed: false }]
+    assert.equal(run(game, 0.1).found, 'printok')
+  })
+
+  await check('paise: coins merge once per move, and money stays whole', () => {
+    const game = new Paise(300, 300)
+    game.cells = [1, 1, 2, 0, 2, 2, 2, 2, 0, 0, 0, 0, 64, 0, 0, 64]
+    const { cells, worth } = game.slide({ x: -1, y: 0 })
+    assert.deepEqual(cells.slice(0, 8), [2, 2, 0, 0, 4, 4, 0, 0])
+    assert.equal(cells[12], 128)
+    assert.equal(worth, 2 + 8 + 128)
+    assert.equal(money(64), '64p')
+    assert.equal(money(128), '₹1.28')
+  })
+
   await check('PrintOK is framed only when its own headers allow this site', () => {
     const me = 'https://ayanansari.vercel.app'
     const head = (o) => new Headers(o)

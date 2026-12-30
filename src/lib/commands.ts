@@ -1,4 +1,5 @@
 import { profile, projects } from './data'
+import { GAMES, type GameId } from './arcade'
 import type { ProjectId } from './types'
 import { asset } from './asset'
 import { WINDOWS, type WindowId } from './windowMeta'
@@ -7,7 +8,7 @@ export interface Command {
   id: string
   label: string
   hint: string
-  group: 'Go to' | 'Open' | 'System'
+  group: 'Go to' | 'Play' | 'Open' | 'System'
   /** Extra search terms that aren't in the visible label. */
   keywords?: string
   /** Returning a string prints it in the palette instead of closing it. */
@@ -19,7 +20,7 @@ interface Deps {
   closeAll: () => void
   play: (id: ProjectId) => void
   onLeave: () => void
-  onSnake: () => void
+  onGame: (id: GameId) => void
 }
 
 /**
@@ -39,7 +40,7 @@ async function downloadResume(): Promise<string | void> {
   a.click()
 }
 
-export function buildCommands({ open, closeAll, play, onLeave, onSnake }: Deps): Command[] {
+export function buildCommands({ open, closeAll, play, onLeave, onGame }: Deps): Command[] {
   const navigation: Command[] = (Object.keys(WINDOWS) as WindowId[]).map((id) => ({
     id: `open:${id}`,
     label: WINDOWS[id].label,
@@ -97,7 +98,6 @@ export function buildCommands({ open, closeAll, play, onLeave, onSnake }: Deps):
       keywords: 'close clear quit',
       run: () => closeAll(),
     },
-    { id: 'sys:snake', label: 'Play snake', hint: '', group: 'Go to', keywords: 'game home', run: onSnake },
     {
       id: 'sys:leave',
       label: 'Leave AyanOS',
@@ -116,7 +116,16 @@ export function buildCommands({ open, closeAll, play, onLeave, onSnake }: Deps):
     },
   ]
 
-  return [...navigation, ...links, ...system]
+  const games: Command[] = GAMES.map(({ id, name }) => ({
+    id: `game:${id}`,
+    label: `Play ${name}`,
+    hint: '',
+    group: 'Play',
+    keywords: 'game arcade',
+    run: () => onGame(id),
+  }))
+
+  return [...navigation, ...games, ...links, ...system]
 }
 
 /** Substring match across label, hint and keywords. Fuzzy ranking would be a dependency for nothing. */

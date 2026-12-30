@@ -1,9 +1,10 @@
 # ayanansari.vercel.app
 
-Ayan Ansari's portfolio. A desk in 3D, with a printer and a monitor. Scroll and the
+Ayan Ansari's portfolio. A handheld console loads the page and you go through its
+screen to a desk in 3D, with a printer and a monitor. Scroll and the
 printer feeds out a page, the camera passes over it and flies into the screen, and
-**AyanOS** opens around you. Its home screen is a game of Snake where the pellets are
-the projects. Eat one and it runs.
+**AyanOS** opens around you. Its home screen is an arcade where the projects are the
+prizes. Reach one and it runs.
 
 ```
 npm install
@@ -40,10 +41,12 @@ Payment, dashboard and admin pages stay blocked.
 ```
 api/embeddable.js            asks PrintOK's headers whether it can be framed
 src/
+  three/Console.ts           the loading screen: the console, its cartridge and its display
   three/Stage.ts             the 3D: desk, printer, page, monitor, and the world inside it
   components/landing/        the headline, the one button, the scroll journey
   components/os/             AyanOS: windows, dock, player, desktop game, handheld
-  lib/snake.ts               the game's rules and drawing, shared by desktop and phone
+  lib/arcade.ts              the games: Bricks, Paper Plane, Paise, and Snake's wrapper
+  lib/snake.ts               Snake's rules and drawing
   lib/grid.ts                the 12 columns everything sits on
   data/*.json                all the copy
 ```
@@ -57,13 +60,21 @@ src/
 
 ## Playing
 
+Four games, all written for this site: **Snake**, **Bricks**, **Paper Plane** and
+**Paise**, where you merge coins and every amount is a whole number of paise. The
+console and the handheld are an original design. This is not an emulator and runs no
+cartridge files. To add a game, write a `Cabinet` in `lib/arcade.ts` and list it in
+`GAMES`.
+
 | | Desktop | Phone |
 |---|---|---|
-| Steer | arrows or WASD | D-pad, or swipe the screen |
-| Pause | space | A |
-| Run the project you ate | runs by itself | B |
+| Move | arrows or WASD | D-pad, or the screen itself |
+| Main button | space | A |
+| Pause | P | Pause |
+| Change game | the tabs above the game | Next game |
+| Run the project you reached | runs by itself | B |
 
-On the desktop, the gap in the arena's left wall leads out. Drive into an icon or a
+In Snake on the desktop, the gap in the arena's left wall leads out. Drive into an icon or a
 dock button to open it.
 
 ## Shortcuts
@@ -79,6 +90,6 @@ the visitor's own mail app with the message written.
 
 ## Accessibility
 
-`prefers-reduced-motion` stops the drift, the letter animation and the self-playing
+`prefers-reduced-motion` skips the loading screen, stops the drift, the letter animation and the self-playing
 game, and the button goes straight in. Without WebGL the page works on a plain
 background. Everything is reachable by keyboard.

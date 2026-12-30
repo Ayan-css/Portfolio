@@ -147,6 +147,23 @@
     overflow: hidden;
   }
 
+  html.is-booting {
+    overflow: hidden;
+  }
+  /* The words wait for the console, then arrive letter by letter. */
+  [data-booting] .hero {
+    visibility: hidden;
+  }
+  [data-booting] .hero-letter {
+    animation: none;
+  }
+  .boot-hint {
+    position: absolute;
+    inset: auto 0 max(28px, 4svh);
+    text-align: center;
+    color: var(--color-os-dim);
+  }
+
   .journey {
     height: 420svh;
   }
@@ -456,6 +473,29 @@
     background: rgb(12 11 11 / 0.82);
     text-align: center;
   }
+  .game-frame {
+    outline: 2px solid var(--color-os-line-strong);
+  }
+  .game-tabs {
+    display: flex;
+    gap: 2px;
+  }
+  .game-tabs button {
+    min-height: 44px;
+    padding: 0 13px;
+    border-bottom: 3px solid transparent;
+    color: var(--color-os-dim);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .game-tabs button:hover {
+    color: var(--color-os-text);
+  }
+  .game-tabs button[aria-pressed='true'] {
+    border-color: var(--color-accent);
+    color: var(--color-os-text);
+  }
   .game-blink {
     animation: os-caret 1.1s step-end infinite;
   }
@@ -576,6 +616,29 @@
       inset 0 2px 1px rgb(255 255 255 / 0.15),
       0 5px 0 #353130;
     color: #1c1a1a;
+  }
+  .pills {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .pills button {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 99px;
+    background: #1c1a1a;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.12),
+      0 3px 0 #171514;
+    font-weight: 600;
+    transition: transform 0.06s;
+  }
+  .pills button:active {
+    transform: translateY(2px);
+  }
+  .pills button:disabled {
+    color: var(--color-os-faint);
   }
   .carts {
     display: grid;

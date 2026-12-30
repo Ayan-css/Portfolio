@@ -35,11 +35,21 @@ const DIRS: Point[] = [
 ]
 const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y
 
-export function readBest(): number {
+const keyFor = (game: string) => (game === 'snake' ? BEST_KEY : `ayanos:best-${game}`)
+
+export function readBest(game: string): number {
   try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0
+    return Number(localStorage.getItem(keyFor(game))) || 0
   } catch {
     return 0
+  }
+}
+
+export function writeBest(game: string, score: number) {
+  try {
+    localStorage.setItem(keyFor(game), String(score))
+  } catch {
+    /* private browsing loses the record, not the run */
   }
 }
 
@@ -53,7 +63,7 @@ export class Snake {
   dir: Point = { x: 1, y: 0 }
   pellet: Point & { kind: Pellet } = { x: 0, y: 0, kind: 'page' }
   score = 0
-  best = readBest()
+  best = readBest('snake')
   found = new Set<ProjectId>()
   outside = false
   private turns: Point[] = []
@@ -172,11 +182,7 @@ export class Snake {
       this.status = 'over'
       if (this.score > this.best) {
         this.best = this.score
-        try {
-          localStorage.setItem(BEST_KEY, String(this.score))
-        } catch {
-          /* private browsing loses the record, not the run */
-        }
+        writeBest('snake', this.score)
       }
       return { died: true }
     }
@@ -228,6 +234,12 @@ export function loadPellets() {
     img.src = asset(`/icons/${id}.svg`)
     art.set(id, img)
   }
+}
+
+/** An icon once it has loaded. */
+export function projectArt(id: ProjectId) {
+  const img = art.get(id)
+  return img?.complete && img.naturalWidth ? img : null
 }
 
 export interface Spark extends Point {

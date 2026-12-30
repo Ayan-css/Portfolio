@@ -10,19 +10,22 @@ import { DesktopIcons } from './DesktopIcons'
 import { WINDOW_CONTENT } from './registry'
 import { DesktopGame } from './DesktopGame'
 import { Handheld } from './Handheld'
+import type { GameId } from '@/lib/arcade'
 import { LivePip } from './LivePip'
 
 interface DesktopProps {
   onOpenPalette: () => void
   /** The game gives up the keyboard while the palette has it. */
   paletteOpen: boolean
+  gameId: GameId
+  onGame: (id: GameId) => void
   /** Clear everything away and go back to the game. */
   onPlay: () => void
   onLeave: () => void
 }
 
 /** Transparent on purpose: the drifting pages behind it are the wallpaper. */
-export function Desktop({ onOpenPalette, paletteOpen, onPlay, onLeave }: DesktopProps) {
+export function Desktop({ onOpenPalette, paletteOpen, gameId, onGame, onPlay, onLeave }: DesktopProps) {
   const { windows, topId } = useWindows()
   const { id: running, large } = usePip()
   const surface = useRef<HTMLDivElement>(null)
@@ -36,7 +39,7 @@ export function Desktop({ onOpenPalette, paletteOpen, onPlay, onLeave }: Desktop
   return (
     <div className="relative h-full w-full overflow-hidden">
       {isMobile ? (
-        <Handheld shown={clear} onLeave={onLeave} />
+        <Handheld shown={clear} gameId={gameId} onGame={onGame} onLeave={onLeave} />
       ) : (
         <button type="button" onClick={onLeave} className="desk-leave">
             <LogOut size={17} strokeWidth={1.8} />
@@ -60,7 +63,7 @@ export function Desktop({ onOpenPalette, paletteOpen, onPlay, onLeave }: Desktop
       </div>
 
       {/* Kept mounted: opening something pauses the run rather than ending it. */}
-      {!isMobile && <DesktopGame active={clear && !paletteOpen} shown={clear} />}
+      {!isMobile && <DesktopGame active={clear && !paletteOpen} shown={clear} gameId={gameId} onGame={onGame} />}
 
       <Dock onOpenPalette={onOpenPalette} onPlay={onPlay} playing={clear} />
       <LivePip />
