@@ -41,7 +41,7 @@ export function ContextMenu({ onOpenPalette }: { onOpenPalette: () => void }) {
 
   if (!at) return null
 
-  const item = 'chrome w-full px-3 py-1.5 text-left text-[12px] transition-colors duration-100'
+  const item = 'chrome w-full px-3 py-1.5 text-left text-body transition-colors duration-100'
 
   return (
     <motion.div
@@ -53,14 +53,14 @@ export function ContextMenu({ onOpenPalette }: { onOpenPalette: () => void }) {
       style={{ left: at.x, top: at.y, width: MENU_W }}
       className="border-os-line-strong bg-os-surface fixed z-50 overflow-hidden rounded-lg border py-1.5 shadow-2xl shadow-black/70"
     >
-      <p className="chrome text-os-faint px-3 pt-1 pb-1.5 text-[10px] tracking-widest uppercase">
+      <p className="chrome text-os-faint px-3 pt-1 pb-1.5 text-body">
         open
       </p>
       {DOCK_ITEMS.map((id) => (
         <button
           key={id}
           role="menuitem"
-          className={`${item} text-os-text hover:bg-os-raised hover:text-accent`}
+          className={`${item} text-os-text hover:bg-os-raised hover:text-os-text`}
           onClick={() => {
             open(id)
             setAt(null)

@@ -3,17 +3,27 @@ import { motion } from 'framer-motion'
 import { CornerDownLeft } from 'lucide-react'
 import { useWindows } from '@/hooks/useWindowManager'
 import { buildCommands, filterCommands, type Command } from '@/lib/commands'
+import { usePip } from '@/hooks/usePip'
 import { useReducedMotion } from '@/hooks/useMediaQuery'
 
-export function CommandPalette({ onClose }: { onClose: () => void }) {
+export function CommandPalette({
+  onClose,
+  onLeave,
+  onSnake,
+}: {
+  onClose: () => void
+  onLeave: () => void
+  onSnake: () => void
+}) {
   const { open, closeAll } = useWindows()
+  const { play } = usePip()
   const reduced = useReducedMotion()
   const [query, setQuery] = useState('')
   const [cursor, setCursor] = useState(0)
   const [output, setOutput] = useState<string | null>(null)
   const listRef = useRef<HTMLUListElement>(null)
 
-  const commands = useMemo(() => buildCommands({ open, closeAll }), [open, closeAll])
+  const commands = useMemo(() => buildCommands({ open, closeAll, play, onLeave, onSnake }), [open, closeAll, play, onLeave, onSnake])
   const results = useMemo(() => filterCommands(commands, query), [commands, query])
 
   // Keep the highlight in range as the result list shrinks under the query.
@@ -56,7 +66,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/55 px-4 pt-[14vh]"
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-black/55 px-4 pt-[14vh]"
       onPointerDown={onClose}
     >
       <motion.div
@@ -69,7 +79,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         className="border-os-line-strong bg-os-surface w-full max-w-xl overflow-hidden rounded-xl border shadow-2xl shadow-black/70"
       >
         <div className="border-os-line flex items-center gap-2 border-b px-4">
-          <span aria-hidden className="chrome text-accent text-[14px]">
+          <span aria-hidden className="term text-os-text text-body">
             ❯
           </span>
           <input
@@ -80,25 +90,25 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
               setOutput(null)
             }}
             onKeyDown={onKeyDown}
-            placeholder="jump to a section, or try `sudo make coffee`"
+            placeholder="Type a command"
             aria-label="Command"
-            className="chrome placeholder:text-os-faint h-12 w-full bg-transparent text-[13px] outline-none"
+            className="term placeholder:text-os-faint h-12 w-full bg-transparent text-body outline-none"
           />
-          <kbd className="border-os-line text-os-faint chrome hidden rounded border px-1.5 py-0.5 text-[10px] sm:block">
+          <kbd className="border-os-line text-os-faint term hidden rounded border px-1.5 py-0.5 text-body sm:block">
             esc
           </kbd>
         </div>
 
         {output && (
-          <p className="chrome text-accent border-os-line border-b px-4 py-3 text-[12px]">
+          <p className="term text-os-text border-os-line border-b px-4 py-3 text-body">
             {output}
           </p>
         )}
 
         <ul ref={listRef} className="os-scroll max-h-[46vh] overflow-y-auto py-1.5">
           {results.length === 0 && (
-            <li className="chrome text-os-faint px-4 py-6 text-center text-[12px]">
-              command not found: {query}
+            <li className="term text-os-faint px-4 py-6 text-center text-body">
+              No command matches “{query}”
             </li>
           )}
 
@@ -109,7 +119,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             return (
               <li key={command.id}>
                 {header && (
-                  <p className="chrome text-os-faint px-4 pt-3 pb-1 text-[10px] tracking-widest uppercase">
+                  <p className="term text-os-faint px-4 pt-3 pb-1 text-body">
                     {header}
                   </p>
                 )}
@@ -123,14 +133,14 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                   }`}
                 >
                   <span
-                    className={`chrome flex-1 truncate text-[12.5px] ${
-                      isActive ? 'text-accent' : 'text-os-text'
+                    className={`term flex-1 truncate text-body ${
+                      isActive ? 'text-os-text' : 'text-os-text'
                     }`}
                   >
                     {command.label}
                   </span>
                   {command.hint && (
-                    <span className="text-os-faint chrome hidden truncate text-[11px] sm:block">
+                    <span className="text-os-faint term hidden truncate text-body sm:block">
                       {command.hint}
                     </span>
                   )}

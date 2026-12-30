@@ -1,0 +1,183 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { animate, motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
+import type { Stage } from '@/three/Stage'
+import { profile } from '@/lib/data'
+import { useReducedMotion } from '@/hooks/useMediaQuery'
+import { AyanOS } from '@/AyanOS'
+import { EnterButton } from './EnterButton'
+
+const DIVE_S = 3.2
+
+const startsInside = () =>
+  typeof window !== 'undefined' && window.location.hash.startsWith('#os')
+
+/**
+ * One continuous move. Scrolling feeds the page out of the printer, carries the
+ * camera over it and into the monitor, and at the end AyanOS is around you.
+ */
+export function Journey() {
+  const reduced = useReducedMotion()
+  const track = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const stage = useRef<Stage | null>(null)
+  const [lit, setLit] = useState(false)
+  const [inside, setInside] = useState(startsInside)
+  const [near, setNear] = useState(startsInside)
+  const leaving = useRef(false)
+
+  const { scrollYProgress: p } = useScroll({ target: track, offset: ['start start', 'end end'] })
+
+  // Every range runs from 0 to 1. Browsers drive these with a scroll timeline, and
+  // one that stops short drifts back to its unstyled value afterwards.
+  const heroFade = useTransform(p, [0, 0.03, 0.17, 1], [1, 1, 0, 0])
+  const heroShift = useTransform(p, [0, 0.17, 1], [0, -70, -70])
+  const beatFade = useTransform(p, [0, 0.32, 0.42, 0.56, 0.65, 1], [0, 0, 1, 1, 0, 0])
+  const beatShift = useTransform(p, [0, 0.32, 0.44, 0.56, 0.68, 1], [50, 50, 0, 0, -50, -50])
+  const osFade = useTransform(p, [0, 0.93, 0.995, 1], [0, 0, 1, 1])
+
+  useMotionValueEvent(p, 'change', (v) => {
+    stage.current?.setProgress(v)
+    if (v > 0.55) setNear(true)
+    if (v < 0.9) leaving.current = false
+    if (v >= 0.995 && !leaving.current) setInside(true)
+  })
+
+  // The 3D arrives after the words, so the headline never waits for it.
+  useEffect(() => {
+    const el = canvas.current
+    if (!el) return
+    let gone = false
+    let teardown = () => {}
+
+    void Promise.all([
+      import('@/three/Stage'),
+      document.fonts.load('800 100px "Archivo Variable"').catch(() => []),
+    ])
+      .then(([{ Stage }]) => {
+        if (gone) return
+        const s = new Stage(el, reduced)
+        stage.current = s
+        const box = el.parentElement!
+        const fit = () => s.resize(box.clientWidth, box.clientHeight)
+        const watch = new ResizeObserver(fit)
+        watch.observe(box)
+        // Position first, so arriving by link starts there instead of flying in.
+        s.setProgress(startsInside() ? 1 : p.get())
+        fit()
+        s.start()
+        setLit(true)
+
+        const onMove = (event: PointerEvent) => {
+          if (event.pointerType !== 'mouse') return
+          s.setPointer((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1)
+        }
+        const onVisible = () => (document.hidden ? s.stop() : s.start())
+        window.addEventListener('pointermove', onMove)
+        document.addEventListener('visibilitychange', onVisible)
+        teardown = () => {
+          watch.disconnect()
+          window.removeEventListener('pointermove', onMove)
+          document.removeEventListener('visibilitychange', onVisible)
+          s.dispose()
+          stage.current = null
+        }
+      })
+      // No WebGL: the page still reads and works, on a plain background.
+      .catch((error: unknown) => console.warn('3D scene unavailable', error))
+
+    return () => {
+      gone = true
+      teardown()
+    }
+  }, [reduced, p])
+
+  // Inside, the page stops scrolling so a stray swipe can't throw you out.
+  useEffect(() => {
+    const root = document.documentElement
+    if (inside) {
+      window.scrollTo({ top: root.scrollHeight, behavior: 'instant' })
+      root.classList.add('is-inside')
+      if (!window.location.hash.startsWith('#os')) history.replaceState(null, '', '#os')
+    } else {
+      root.classList.remove('is-inside')
+      if (window.location.hash.startsWith('#os')) history.replaceState(null, '', window.location.pathname)
+    }
+  }, [inside])
+
+  const travel = useCallback(
+    (to: number, seconds: number) => {
+      if (reduced) {
+        window.scrollTo({ top: to, behavior: 'instant' })
+        return
+      }
+      const run = animate(window.scrollY, to, {
+        duration: seconds,
+        ease: [0.45, 0, 0.2, 1],
+        onUpdate: (v) => window.scrollTo({ top: v, behavior: 'instant' }),
+      })
+      // Whoever touches the wheel takes over.
+      const release = () => run.stop()
+      window.addEventListener('wheel', release, { once: true, passive: true })
+      window.addEventListener('touchstart', release, { once: true, passive: true })
+      void run.then(() => {
+        window.removeEventListener('wheel', release)
+        window.removeEventListener('touchstart', release)
+      })
+    },
+    [reduced],
+  )
+
+  const enter = () => {
+    setNear(true)
+    travel(document.documentElement.scrollHeight - window.innerHeight, DIVE_S)
+  }
+
+  const leave = useCallback(() => {
+    leaving.current = true
+    setInside(false)
+    // Let the scroll lock lift before moving.
+    requestAnimationFrame(() => travel(0, 2.2))
+  }, [travel])
+
+  let letter = 0
+
+  return (
+    <div ref={track} className="journey">
+      <div className="journey-view">
+        <canvas ref={canvas} aria-hidden className="journey-canvas" data-lit={lit || undefined} />
+
+        <motion.main className="hero grid12" style={{ opacity: heroFade, y: heroShift }} inert={inside}>
+          <h1 className="hero-name">
+            <span className="sr-only">{profile.short}</span>
+            {profile.short.split(' ').map((word) => (
+              <span key={word} aria-hidden className="hero-word">
+                {[...word].map((char) => {
+                  const index = letter++
+                  return (
+                    <span key={index} className="hero-letter" style={{ animationDelay: `${120 + index * 75}ms` }}>
+                      {char}
+                    </span>
+                  )
+                })}
+              </span>
+            ))}
+          </h1>
+          <div className="hero-side">
+            <p className="text-sub leading-snug font-medium text-balance">{profile.lead}</p>
+            <EnterButton onEnter={enter} />
+          </div>
+        </motion.main>
+
+        <motion.div className="beat grid12" style={{ opacity: beatFade, y: beatShift }} aria-hidden={inside}>
+          <p className="text-sub leading-snug font-medium text-balance">{profile.beat}</p>
+        </motion.div>
+
+        {near && (
+          <motion.div className="os-layer" style={{ opacity: osFade }} inert={!inside}>
+            <AyanOS inside={inside} onLeave={leave} />
+          </motion.div>
+        )}
+      </div>
+    </div>
+  )
+}

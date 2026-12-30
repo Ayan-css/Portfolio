@@ -1,47 +1,57 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/jetbrains-mono';
 
-/* ── AyanOS design tokens ────────────────────────────────────────────────────
-   Near-black base, four elevation steps, one accent (warm amber).
-   Tech colours are real brand hues, used as a legend in the Stack module.
+/* ── Design tokens ───────────────────────────────────────────────────────────
+   Warm neutrals and exactly one accent, AyanOS amber. The accent fills buttons
+   and marks what is live. The projects keep their own colours, on their own
+   icons, cartridges and players, and nowhere else.
    ------------------------------------------------------------------------- */
 @theme {
-  --color-os-void: #08080a;
-  --color-os-bg: #0c0c0d;
-  --color-os-surface: #141416;
-  --color-os-raised: #1c1c1f;
-  --color-os-line: #2a2a2e;
-  --color-os-line-strong: #3a3a40;
+  --color-paper: #efe6d8;
 
-  --color-os-text: #e7e7ea;
-  --color-os-dim: #9a9aa4;
-  --color-os-faint: #62626c;
+  --color-os-void: #0c0b0b;
+  --color-os-bg: #131212;
+  --color-os-surface: #1c1a1a;
+  --color-os-raised: #282525;
+  --color-os-line: #3a3636;
+  --color-os-line-strong: #5a5453;
+
+  --color-os-text: #f4efe8;
+  --color-os-dim: #bdb4ac;
+  --color-os-faint: #988f89;
 
   --color-accent: #e8a33d;
   --color-accent-soft: #3a2a10;
   --color-accent-deep: #c4821f;
 
-  --color-tech-node: #5fa04e;
-  --color-tech-ts: #3178c6;
-  --color-tech-pg: #4a90b8;
-  --color-tech-prisma: #5a67d8;
-  --color-tech-csharp: #9b4f96;
-  --color-tech-docker: #2496ed;
-  --color-tech-razorpay: #3395ff;
-  --color-tech-react: #61dafb;
-  --color-tech-python: #f2c14e;
-  --color-tech-neutral: #7d7d87;
+  --color-tech-node: #bdb4ac;
+  --color-tech-ts: #bdb4ac;
+  --color-tech-pg: #bdb4ac;
+  --color-tech-prisma: #bdb4ac;
+  --color-tech-csharp: #bdb4ac;
+  --color-tech-docker: #bdb4ac;
+  --color-tech-razorpay: #bdb4ac;
+  --color-tech-react: #bdb4ac;
+  --color-tech-python: #bdb4ac;
+  --color-tech-neutral: #bdb4ac;
 
   /* Indie palette. Six hues, used only where colour means something —
      a category, a kind of entry, a sprite. Never as decoration. */
-  --color-pix-grass: #5fa04e;
-  --color-pix-gold: #e8a33d;
-  --color-pix-rust: #c56a4a;
-  --color-pix-violet: #8b7bc7;
-  --color-pix-sky: #5b9dd9;
-  --color-pix-bone: #b4b4be;
+  --color-pix-grass: #bdb4ac;
+  --color-pix-gold: #bdb4ac;
+  --color-pix-rust: #bdb4ac;
+  --color-pix-violet: #bdb4ac;
+  --color-pix-sky: #bdb4ac;
+  --color-pix-bone: #bdb4ac;
 
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Three sizes and no others: heading, subheading, body. */
+  --text-head: clamp(74px, 13.7vw, 250px);
+  --text-sub: clamp(23px, 2vw, 30px);
+  --text-body: 16px;
 
   --ease-os: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -64,49 +74,37 @@
     background: var(--color-os-bg);
     color: var(--color-os-text);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: var(--text-body);
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     overscroll-behavior: none;
   }
 
-  /* System chrome is the only place monospace belongs. */
+  /* Interface labels: the text face, drawn slightly narrow. */
   .chrome {
+    font-family: var(--font-sans);
+    font-stretch: 94%;
+    font-weight: 500;
+  }
+
+  /* Monospace is for things that really are a terminal. */
+  .term {
     font-family: var(--font-mono);
-    font-feature-settings: 'ss01', 'cv01';
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-os-text);
     outline-offset: 2px;
     border-radius: 3px;
   }
 
   ::selection {
     background: var(--color-accent);
-    color: #14100a;
+    color: #1d1303;
   }
 
-  /* Desktop wallpaper: a faint grid, no gradients, no glass. */
   .os-wallpaper {
     background-color: var(--color-os-bg);
-    background-image:
-      linear-gradient(to right, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
-    background-size: 32px 32px;
-  }
-
-  /* Faint pool of light under the cursor. Position comes from --glow-x/y. */
-  .os-glow::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      320px circle at var(--glow-x, 50%) var(--glow-y, 40%),
-      rgba(232, 163, 61, 0.045),
-      transparent 70%
-    );
   }
 
   .os-scroll {
@@ -139,6 +137,603 @@
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ── The journey ───────────────────────────────────────────────────────────── */
+@layer components {
+  html.is-inside {
+    overflow: hidden;
+  }
+
+  .journey {
+    height: 420svh;
+  }
+  .journey-view {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--color-os-bg);
+  }
+  .is-inside .journey-view {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+  .journey-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+  .journey-canvas[data-lit] {
+    opacity: 1;
+  }
+
+  /* Twelve columns, the same ones lib/grid.ts gives the windows. */
+  .grid12 {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 24px;
+    padding-inline: 48px;
+  }
+
+  .hero,
+  .beat {
+    position: absolute;
+    inset: 0;
+  }
+  .hero {
+    grid-template-rows: auto 1fr;
+    padding-block: clamp(28px, 6vh, 64px);
+  }
+  .hero-name {
+    grid-column: 1 / -1;
+    font-size: var(--text-head);
+    font-stretch: 122%;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 0.86;
+    margin-left: -0.05em;
+    white-space: nowrap;
+  }
+  .hero-word {
+    display: inline-block;
+    overflow: hidden;
+    /* Room for the round letters, which sit slightly outside their line. */
+    padding: 0.06em 0.05em 0.2em;
+    margin: -0.06em -0.05em -0.2em;
+  }
+  .hero-word + .hero-word {
+    margin-left: 0.17em;
+  }
+  .hero-letter {
+    display: inline-block;
+    animation: letter-in 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) backwards;
+  }
+  @keyframes letter-in {
+    from {
+      transform: translateY(108%);
+    }
+  }
+  .hero-side {
+    grid-column: 1 / span 4;
+    align-self: end;
+  }
+  .beat {
+    align-items: end;
+    padding-bottom: 11vh;
+    pointer-events: none;
+  }
+  .beat > p {
+    grid-column: 8 / span 5;
+  }
+
+  .os-layer {
+    position: absolute;
+    inset: 0;
+    /* Quiets the drifting pages so anything can be read on top of them. */
+    background: rgb(19 18 18 / 0.66);
+  }
+
+  /* ── The one button ── */
+  .cta {
+    position: relative;
+    display: inline-block;
+    margin-top: 28px;
+    padding-bottom: 46px;
+  }
+  .cta-btn {
+    position: relative;
+    z-index: 1;
+    min-height: 76px;
+    padding: 0 44px;
+    border-radius: 6px;
+    background: var(--color-accent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 7px 0 #8f5c12,
+      0 20px 34px -12px rgb(232 163 61 / 0.55);
+    color: #1d1303;
+    font-size: var(--text-sub);
+    font-weight: 650;
+    cursor: pointer;
+    transition:
+      transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.3),
+      box-shadow 0.16s ease,
+      background-color 0.16s ease;
+  }
+  .cta-btn:hover {
+    background: #f4b85a;
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.22),
+      0 9px 0 #8f5c12,
+      0 26px 40px -12px rgb(232 163 61 / 0.65);
+  }
+  .cta-btn:active,
+  .cta[data-pressed] .cta-btn {
+    transform: translateY(6px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.15),
+      0 1px 0 #8f5c12,
+      0 8px 16px -8px rgb(232 163 61 / 0.5);
+    transition-duration: 0.05s;
+  }
+  .cta-slip {
+    position: absolute;
+    inset: 72px 14px auto;
+    height: 52px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .cta-slip > span {
+    display: block;
+    padding: 18px 10px 7px;
+    background: var(--color-paper);
+    color: #1a1717;
+    text-align: center;
+    font-weight: 600;
+    white-space: nowrap;
+    transform: translateY(-101%);
+    transition: transform 0.42s steps(9);
+  }
+  .cta:hover .cta-slip > span,
+  .cta-btn:focus-visible + .cta-slip > span,
+  .cta[data-pressed] .cta-slip > span {
+    transform: none;
+  }
+
+  /* ── AyanOS ── */
+  .btn-primary,
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      transform 0.1s;
+  }
+  .btn-primary {
+    background: var(--color-accent);
+    color: #1d1303;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #f4b85a;
+  }
+  .btn-quiet {
+    border: 1px solid var(--color-os-line-strong);
+  }
+  .btn-quiet:hover {
+    border-color: var(--color-os-text);
+  }
+  .btn-quiet.is-strong {
+    border-color: var(--color-os-text);
+    background: var(--color-os-text);
+    color: #131212;
+  }
+  .btn-primary:active,
+  .btn-quiet:active {
+    transform: translateY(1px);
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 11px 13px;
+    border: 1px solid var(--color-os-line-strong);
+    border-radius: 5px;
+    background: var(--color-os-void);
+    color: var(--color-os-text);
+    font-weight: 400;
+  }
+
+  .rule {
+    border: 1px solid var(--color-os-line);
+    border-radius: 5px;
+  }
+  .rule.is-on {
+    border-color: var(--color-os-line-strong);
+    background: var(--color-os-raised);
+  }
+  .rule > button {
+    width: 100%;
+    min-height: 48px;
+    padding: 8px 16px;
+    text-align: left;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .rule > p {
+    padding: 0 16px 16px;
+  }
+
+  .desk-leave {
+    z-index: 5;
+    position: absolute;
+    top: 20px;
+    right: 48px;
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .desk-leave:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .desk-icons {
+    position: absolute;
+    top: 24px;
+    left: 14px;
+    width: 104px;
+  }
+  .desk-icon {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    padding: 11px 2px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 550;
+    line-height: 1.15;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .desk-icon:hover {
+    background: rgb(244 239 232 / 0.1);
+  }
+  .desk-glyph {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--color-os-raised);
+  }
+  .dock-item {
+    position: relative;
+    display: flex;
+    min-width: 62px;
+    min-height: 58px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 9px 3px;
+    border-radius: 8px;
+    color: var(--color-os-dim);
+    font-weight: 550;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+  .dock-item:hover,
+  .dock-item.is-top {
+    background: var(--color-os-raised);
+    color: var(--color-os-text);
+  }
+
+  /* ── The game ── */
+  .game-note {
+    position: absolute;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    background: rgb(12 11 11 / 0.82);
+    text-align: center;
+  }
+  .game-blink {
+    animation: os-caret 1.1s step-end infinite;
+  }
+  .game-unfound {
+    filter: grayscale(1) brightness(0.55);
+    opacity: 0.6;
+  }
+
+  .handheld-wrap {
+    height: 100%;
+    padding: 6px 12px 118px;
+    overflow-y: auto;
+  }
+  .handheld-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 6px;
+  }
+  .handheld {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px 12px 18px;
+    border-radius: 30px;
+    background: linear-gradient(#3b3635, #2a2625);
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.18),
+      inset 0 -5px 8px rgb(0 0 0 / 0.4),
+      0 22px 40px -14px rgb(0 0 0 / 0.8);
+  }
+  .handheld-screen {
+    padding: 4px 8px 8px;
+    border-radius: 20px;
+    background: #0c0b0b;
+    box-shadow: inset 0 3px 8px #000;
+    touch-action: none;
+  }
+  .handheld-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 12px 0 10px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .dpad {
+    position: relative;
+    width: 138px;
+    height: 138px;
+    border-radius: 50%;
+    background: #1c1a1a;
+    box-shadow: inset 0 3px 7px rgb(0 0 0 / 0.7);
+    touch-action: none;
+  }
+  .dpad button {
+    position: absolute;
+    width: 46px;
+    height: 46px;
+    background: #4a4442;
+    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.12);
+  }
+  .dpad button::after {
+    content: '';
+    position: absolute;
+    inset: 17px;
+    background: #bdb4ac;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+  .dpad button:active {
+    background: #5e5654;
+  }
+  .dpad-up { top: 4px; left: 46px; border-radius: 9px 9px 0 0; }
+  .dpad-down { bottom: 4px; left: 46px; border-radius: 9px 9px 0 0; transform: rotate(180deg); }
+  .dpad-left { top: 46px; left: 4px; border-radius: 9px 9px 0 0; transform: rotate(-90deg); }
+  .dpad-right { top: 46px; right: 4px; border-radius: 9px 9px 0 0; transform: rotate(90deg); }
+  .dpad::after {
+    content: '';
+    position: absolute;
+    inset: 46px;
+    background: #4a4442;
+  }
+  .ab {
+    display: flex;
+    gap: 16px;
+    text-align: center;
+    font-weight: 600;
+  }
+  .ab > span:first-child {
+    margin-top: 34px;
+  }
+  .ab button {
+    display: block;
+    width: 66px;
+    height: 66px;
+    margin-bottom: 7px;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.4),
+      0 5px 0 #8f5c12;
+    color: #1d1303;
+    font-size: var(--text-sub);
+    font-weight: 750;
+    transition: transform 0.06s, box-shadow 0.06s;
+    touch-action: manipulation;
+  }
+  .ab button:active {
+    transform: translateY(4px);
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.3),
+      0 1px 0 #8f5c12;
+  }
+  .ab button:disabled {
+    background: #5a5453;
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.15),
+      0 5px 0 #353130;
+    color: #1c1a1a;
+  }
+  .carts {
+    display: grid;
+    max-width: 520px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 14px auto 0;
+  }
+  .cart {
+    display: flex;
+    width: 100%;
+    height: 104px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 4px;
+    border-top: 5px solid var(--cart);
+    border-radius: 5px 5px 10px 10px;
+    background: #282525;
+    font-weight: 600;
+    line-height: 1.1;
+    text-align: center;
+    transition: transform 0.12s;
+  }
+  .cart:active {
+    transform: translateY(3px);
+  }
+  .cart[data-loaded] {
+    background: #3a3636;
+    transform: translateY(-6px);
+  }
+
+  /* ── The player ── */
+  .pip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--color-os-raised);
+    box-shadow:
+      0 0 0 1px var(--color-os-line-strong),
+      0 30px 60px -16px rgb(0 0 0 / 0.75);
+  }
+  .pip-bar {
+    border-top: 4px solid var(--pip);
+    display: flex;
+    flex: 0 0 48px;
+    box-sizing: border-box;
+    align-items: center;
+    gap: 2px;
+    padding: 0 6px 0 16px;
+    touch-action: none;
+    user-select: none;
+  }
+  .pip-btn {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    place-items: center;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .pip-btn:hover {
+    background: var(--color-os-line-strong);
+  }
+  .pip-swap {
+    min-height: 38px;
+    padding: 0 12px;
+    color: var(--color-os-dim);
+    cursor: pointer;
+  }
+  .pip-swap:hover {
+    color: var(--color-os-text);
+  }
+  .pip-view {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+    overflow: hidden;
+    background: #0c0b0b;
+  }
+
+  @media (max-width: 1199px) {
+    .grid12 {
+      padding-inline: 32px;
+    }
+    .hero-side {
+      grid-column: 1 / span 5;
+    }
+  }
+
+  @media (max-width: 860px), (max-aspect-ratio: 34/25) {
+    .hero-side {
+      grid-column: 1 / -1;
+    }
+    .beat {
+      align-items: end;
+      padding-bottom: 9svh;
+    }
+    .beat > p {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 860px) {
+    :root {
+      --text-head: clamp(74px, 25.2vw, 170px);
+    }
+    .grid12 {
+      column-gap: 12px;
+      padding-inline: 20px;
+    }
+    .hero {
+      padding-block: 48px 12px;
+    }
+    .hero-word {
+      display: block;
+      width: max-content;
+    }
+    .hero-word + .hero-word {
+      margin-left: -0.05em;
+    }
+    .cta {
+      display: block;
+      margin-top: 20px;
+    }
+    .cta-btn {
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 860px) and (max-height: 719px) {
+    .handheld-controls {
+      padding-top: 12px;
+    }
+    .dpad {
+      margin: -10px;
+      scale: 0.86;
+    }
+    .ab button {
+      width: 58px;
+      height: 58px;
+    }
+    .cart {
+      height: 74px;
+      gap: 4px;
+    }
+    .cart img {
+      width: 26px;
+      height: 26px;
+    }
+    .carts {
+      margin-top: 10px;
     }
   }
 }

@@ -1,151 +1,84 @@
-# AyanOS
+# ayanansari.vercel.app
 
-The interactive portfolio of **Ansari Mohd Ayan Nasiruddin**, built as a personal
-operating system. It boots, it has a window manager, and every project is
-explored inside the portfolio rather than by being sent somewhere else.
-
-The narrative is deliberately lopsided: **PrintOK** is real, deployed,
-production-shaped software, so it gets a full application window, an interactive
-architecture diagram and a simulated end-to-end walkthrough. Six practice apps
-share one collapsed folder. That asymmetry is the design, not an oversight.
+Ayan Ansari's portfolio. A desk in 3D, with a printer and a monitor. Scroll and the
+printer feeds out a page, the camera passes over it and flies into the screen, and
+**AyanOS** opens around you. Its home screen is a game of Snake where the pellets are
+the projects. Eat one and it runs.
 
 ```
 npm install
 npm run dev        # http://localhost:5173
-npm run verify     # typecheck + production build + render smoke test
+npm run verify     # typecheck, production build and tests
 ```
 
-## Stack
+## The projects run for real
 
-| | |
+Nothing is rebuilt or recorded. `LivePip` is a picture-in-picture player holding the
+actual site, which you can drag, enlarge and use.
+
+| Project | What the player shows |
 |---|---|
-| Framework | React 19 + Vite 7 + TypeScript (strict) |
-| Styling | Tailwind CSS v4 — tokens only, no config file |
-| Motion | Framer Motion |
-| Icons | lucide-react |
-| Mail | EmailJS (client-side, no backend) |
+| PrintOK | `printok.store`, once PrintOK allows it (see below). Until then, a picture of it |
+| Stacky | `stackynotes.vercel.app` |
+| Jamaat Saathi | Its own interactive preview with made-up names, in `public/live/`. The real app is private and refuses to be framed, and should stay that way |
 
-Everything else is hand-rolled on purpose. The command palette, window
-dragging, the boot sequence, the architecture diagram and the phone mockup
-would each have cost a dependency to save fewer lines than the dependency
-itself. There is no GSAP, no cmdk, no react-rnd, no state library.
-
-## How it's put together
+**PrintOK and framing.** PrintOK tells browsers that no other site may show it in a
+frame. To make an exception for this site on its home page only, add this to
+`apps/customer-web/public/_headers` in the PrintOK repository:
 
 ```
+/
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors 'self' https://ayanansari.vercel.app
+```
+
+`api/embeddable.js` checks for it, and the player switches to the live site by itself.
+Payment, dashboard and admin pages stay blocked.
+
+## Where things are
+
+```
+api/embeddable.js            asks PrintOK's headers whether it can be framed
 src/
-  components/
-    os/          Taskbar/Dock, Window, DesktopIcons, CommandPalette,
-                 ContextMenu, BootSequence, Desktop, registry
-    sections/    About, TechStack, Projects, Timeline, Contact
-    projects/    PrintOKApp, ArchitectureDiagram, PhoneWalkthrough,
-                 PorojectsFolder, ProjectPreviewCard, AppIcon
-    ui.tsx       TechTag, SectionHead, ExternalLink, Pane
-  data/          profile.json, skills.json, projects.json, timeline.json
-  hooks/         useWindowManager, useSkillFilter, useShortcuts,
-                 useMediaQuery, useCursorGlow, useClock
-  lib/           types, data (typed accessors), tech (colour legend),
-                 commands, contact, windowMeta
+  three/Stage.ts             the 3D: desk, printer, page, monitor, and the world inside it
+  components/landing/        the headline, the one button, the scroll journey
+  components/os/             AyanOS: windows, dock, player, desktop game, handheld
+  lib/snake.ts               the game's rules and drawing, shared by desktop and phone
+  lib/grid.ts                the 12 columns everything sits on
+  data/*.json                all the copy
 ```
 
-Three ideas hold it together:
+- **Three text sizes, one accent.** `--text-head`, `--text-sub` and `--text-body` in
+  `index.css` are the only sizes. Amber is the only accent. Projects keep their own
+  colours, on their own icons, cartridges and players.
+- **The monitor has the browser window's proportions.** What it shows is rendered to a
+  texture, so when the camera reaches the glass the two pictures line up exactly.
+- **On a phone** the desktop becomes a handheld console. The projects are cartridges.
 
-1. **`lib/windowMeta.ts` imports no components.** Both the window manager and
-   the content registry read from it, which is what keeps them free of a
-   circular import.
-2. **All copy lives in `src/data/*.json`.** Editing the portfolio's text never
-   means touching a component.
-3. **Colour carries information.** `lib/tech.ts` maps each technology to its
-   real brand hue, so a tag's colour in the Projects window means the same
-   thing as in the Tech Stack grid.
+## Playing
 
-## Keyboard
+| | Desktop | Phone |
+|---|---|---|
+| Steer | arrows or WASD | D-pad, or swipe the screen |
+| Pause | space | A |
+| Run the project you ate | runs by itself | B |
 
-| | |
-|---|---|
-| `⌘K` / `Ctrl K` | command palette |
-| `⌘1`–`⌘5` | jump to a dock module |
-| `Esc` / `⌘W` | close the focused window |
-| `⌘Enter` | maximise / restore |
-| any key during boot | skip the boot sequence |
+On the desktop, the gap in the arena's left wall leads out. Drive into an icon or a
+dock button to open it.
 
-Palette easter eggs: `sudo make coffee`, `uptime`, `cat resume.pdf`, `reboot`,
-`killall windows`.
+## Shortcuts
 
-## The home screen
+`⌘K` command palette, `⌘1` to `⌘4` windows, `Esc` close, `⌘Enter` maximise.
+Adding `#os` to the address goes straight inside.
 
-With no windows open, the desktop is a game of Snake. Arrows or WASD to play,
-`space` to pause.
+## Settings
 
-The arena has a doorway cut into its left wall. Steer out through it and the
-desktop itself becomes the board: the desktop icons and the dock light up, and
-driving the head into one opens that window. The game stays mounted behind
-whatever you opened, so closing it drops you back with the same snake, same
-length, same score — you carry on to the next icon rather than starting over.
+The contact form uses [EmailJS](https://www.emailjs.com). Copy `.env.example` to `.env`
+and fill in the three values, which are public by design. Without them the form opens
+the visitor's own mail app with the message written.
 
-Screen edges wrap, so running off one side brings you back on the other. Only
-the arena wall and the snake itself are fatal.
+## Accessibility
 
-Desktop only. The dock opens every one of those modules in one click, so the
-game is a second route, never the only one.
-
-## Configuration
-
-### Contact form (EmailJS)
-
-```bash
-cp .env.example .env
-```
-
-Fill in the three values from your [EmailJS](https://www.emailjs.com) dashboard.
-All three are public identifiers by design — there is no secret here and the
-site stays a static build.
-
-Without them the form still works: it validates the input and hands over a
-`mailto:` with the message already written, and it says that's what it's doing.
-It never shows a success state for a message that didn't go anywhere.
-
-### Content
-
-Everything on the site comes from `src/data/*.json` and is sourced from the
-resume in `public/resume.pdf`. Two slots are still optional rather than empty:
-
-- [ ] **`src/data/projects.json` → `porejects[].screenshot`** — optional paths
-      under `public/`. Absent, a pixel gravestone or a generated on-brand app
-      window is drawn instead of a stock illustration.
-- [ ] **`og:image`** — not referenced yet, because pointing at an image that
-      doesn't exist is worse than having none. Add a 1200×630 PNG to `public/`
-      and add the two meta tags when you have one.
-- [ ] **`index.html` → canonical / `og:url`** — currently
-      `https://ayanos.vercel.app/`. Change if you deploy elsewhere.
-
-The resume also lists a phone number. It's deliberately not on the site —
-the PDF is downloadable, but a number in the page source gets scraped. Add it
-to `profile.json` and the Contact module if you want it surfaced.
-
-`npm run check` fails the build if invented metrics — user counts, proficiency
-percentages, "customers served" — ever appear in any module.
-
-## Deploying
-
-It's a static build; `npm run build` emits `dist/`.
-
-On **Vercel**: import the repo, framework preset Vite, add the three
-`VITE_EMAILJS_*` environment variables, deploy. Nothing else to configure —
-there is one route, so no rewrites are needed.
-
-## Accessibility & performance
-
-- Every interactive element is a real `button`, `a`, `input` or `label`, so the
-  whole OS works from the keyboard and reads correctly to a screen reader.
-- `prefers-reduced-motion` skips the boot sequence, stops the walkthrough
-  auto-advancing, disables the cursor glow and reduces every transition to zero.
-- The cursor glow writes to CSS custom properties inside one `requestAnimationFrame`
-  and never triggers a React render.
-- Below 860px the desktop metaphor is replaced by full-height sheets rather than
-  a shrunken desktop.
-
-## License
-
-Personal portfolio — the code is free to learn from, the content isn't mine to
-give away.
+`prefers-reduced-motion` stops the drift, the letter animation and the self-playing
+game, and the button goes straight in. Without WebGL the page works on a plain
+background. Everything is reachable by keyboard.

@@ -135,7 +135,7 @@ function TitleBar({
         className={`h-2 w-2 shrink-0 rounded-full ${focused ? 'bg-accent' : 'bg-os-line-strong'}`}
       />
       <h2
-        className={`chrome flex-1 truncate text-[12.5px] ${focused ? 'text-os-text' : 'text-os-faint'}`}
+        className={`chrome flex-1 truncate text-body ${focused ? 'text-os-text' : 'text-os-faint'}`}
       >
         {title}
       </h2>

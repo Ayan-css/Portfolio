@@ -1,4 +1,6 @@
-import { profile } from './data'
+import { profile, projects } from './data'
+import type { ProjectId } from './types'
+import { asset } from './asset'
 import { WINDOWS, type WindowId } from './windowMeta'
 
 export interface Command {
@@ -15,26 +17,29 @@ export interface Command {
 interface Deps {
   open: (id: WindowId) => void
   closeAll: () => void
+  play: (id: ProjectId) => void
+  onLeave: () => void
+  onSnake: () => void
 }
 
 /**
- * `cat resume.pdf` should never hand someone a 404 disguised as a download —
+ * The resume command should never hand someone a 404 disguised as a download —
  * check the file is actually there first, then click a synthetic link.
  */
 async function downloadResume(): Promise<string | void> {
   try {
-    const res = await fetch(profile.resume, { method: 'HEAD' })
+    const res = await fetch(asset(profile.resume), { method: 'HEAD' })
     if (!res.ok) throw new Error(String(res.status))
   } catch {
-    return `cat: ${profile.resume}: no such file — mail ${profile.email} for a copy`
+    return `The resume isn’t available right now. Email ${profile.email} for a copy.`
   }
   const a = document.createElement('a')
-  a.href = profile.resume
+  a.href = asset(profile.resume)
   a.download = 'ansari-mohd-ayan-nasiruddin-resume.pdf'
   a.click()
 }
 
-export function buildCommands({ open, closeAll }: Deps): Command[] {
+export function buildCommands({ open, closeAll, play, onLeave, onSnake }: Deps): Command[] {
   const navigation: Command[] = (Object.keys(WINDOWS) as WindowId[]).map((id) => ({
     id: `open:${id}`,
     label: WINDOWS[id].label,
@@ -45,20 +50,18 @@ export function buildCommands({ open, closeAll }: Deps): Command[] {
   }))
 
   const links: Command[] = [
-    {
-      id: 'link:printok',
-      label: 'open printok.vercel.app',
-      hint: 'live deployment',
+    ...projects.map((project): Command => ({
+      id: `run:${project.id}`,
+      label: `Run ${project.name}`,
+      hint: 'in the player',
       group: 'Open',
-      keywords: 'live demo site',
-      run: () => {
-        window.open('https://printok.vercel.app', '_blank', 'noopener')
-      },
-    },
+      keywords: 'live demo site project pip',
+      run: () => play(project.id),
+    })),
     {
       id: 'link:github',
-      label: `gh ${profile.githubHandle}`,
-      hint: 'github profile',
+      label: 'GitHub',
+      hint: profile.githubHandle,
       group: 'Open',
       keywords: 'github source repo code',
       run: () => {
@@ -67,8 +70,8 @@ export function buildCommands({ open, closeAll }: Deps): Command[] {
     },
     {
       id: 'link:mail',
-      label: `mail ${profile.email}`,
-      hint: 'compose',
+      label: 'Email Ayan',
+      hint: profile.email,
       group: 'Open',
       keywords: 'email contact hire',
       run: () => {
@@ -80,27 +83,28 @@ export function buildCommands({ open, closeAll }: Deps): Command[] {
   const system: Command[] = [
     {
       id: 'sys:resume',
-      label: 'cat resume.pdf',
-      hint: 'download',
+      label: 'Download resume',
+      hint: 'PDF',
       group: 'System',
       keywords: 'cv download resume',
       run: downloadResume,
     },
     {
       id: 'sys:closeall',
-      label: 'killall windows',
-      hint: 'close everything',
+      label: 'Close all windows',
+      hint: '',
       group: 'System',
       keywords: 'close clear quit',
       run: () => closeAll(),
     },
+    { id: 'sys:snake', label: 'Play snake', hint: '', group: 'Go to', keywords: 'game home', run: onSnake },
     {
-      id: 'sys:reboot',
-      label: 'reboot',
-      hint: 'replay the boot sequence',
+      id: 'sys:leave',
+      label: 'Leave AyanOS',
+      hint: 'back to the desk',
       group: 'System',
-      keywords: 'restart boot reload',
-      run: () => window.location.reload(),
+      keywords: 'exit quit reboot out landing',
+      run: onLeave,
     },
     {
       id: 'sys:coffee',
@@ -108,16 +112,7 @@ export function buildCommands({ open, closeAll }: Deps): Command[] {
       hint: '',
       group: 'System',
       keywords: 'easter egg coffee',
-      run: () => 'make: *** No rule to make target `coffee`. Error 418 — I am a teapot.',
-    },
-    {
-      id: 'sys:uptime',
-      label: 'uptime',
-      hint: '',
-      group: 'System',
-      keywords: 'easter egg status',
-      run: () =>
-        'up since Apr 2025 · 1 flagship, 6 practice apps, 0 fake metrics · load average: caffeinated',
+      run: () => 'make: *** No rule to make target `coffee`. Error 418, I am a teapot.',
     },
   ]
 

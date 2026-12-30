@@ -1,16 +1,3 @@
-export type TechKey =
-  | 'js'
-  | 'ts'
-  | 'node'
-  | 'pg'
-  | 'prisma'
-  | 'csharp'
-  | 'docker'
-  | 'razorpay'
-  | 'react'
-  | 'python'
-  | 'neutral'
-
 export type SkillCategoryId =
   | 'languages'
   | 'frontend'
@@ -19,87 +6,49 @@ export type SkillCategoryId =
   | 'cloud'
   | 'tools'
 
-export interface SkillItem {
-  name: string
-  tech: TechKey
-}
-
 export interface SkillCategory {
   id: SkillCategoryId
   label: string
   icon: string
-  items: SkillItem[]
+  items: { name: string }[]
 }
 
-export interface TechTag {
+export type ProjectId = 'printok' | 'stacky' | 'jamaat-saathi'
+
+export interface Project {
+  id: ProjectId
   name: string
-  tech: TechKey
+  /** The project's own colour. The site's accent stays out of its way. */
+  color: string
+  tagline: string
+  summary: string
+  stage: string
+  /** Empty when the site is private. */
+  url: string
+  repo: string
+  live: {
+    src: string
+    /** The shape the player takes. */
+    view: 'desktop' | 'phone'
+    /** A demo with made-up data rather than the running site. */
+    preview?: boolean
+    /** Shown when the site does not allow this one to frame it. */
+    still?: string
+    stillAlt?: string
+  }
+  stack: string[]
+  skills: SkillCategoryId[]
 }
 
-export interface ProjectLink {
+export interface Fact {
   label: string
-  href: string
-  kind: 'live' | 'repo'
+  detail: string
 }
 
-/** An architecture decision worth clicking on in the diagram. */
 export interface Decision {
   id: string
   title: string
-  short: string
   detail: string
-}
-
-export interface ProofPoint {
-  label: string
-  detail: string
-}
-
-export type WalkthroughScreen = 'qr' | 'upload' | 'quote' | 'pay' | 'queued' | 'agent'
-
-export interface WalkthroughStep {
-  id: string
-  label: string
-  command: string
-  caption: string
-  screen: WalkthroughScreen
-}
-
-export interface Flagship {
-  id: string
-  name: string
-  file: string
-  tagline: string
-  status: string
-  statusNote: string
-  summary: string
-  problem: string
-  approach: string
-  links: ProjectLink[]
-  stack: TechTag[]
-  skills: SkillCategoryId[]
-  decisions: Decision[]
-  proof: ProofPoint[]
-  walkthrough: WalkthroughStep[]
-}
-
-export interface Poreject {
-  id: string
-  name: string
-  file: string
-  learned: string
-  note: string
-  stack: string[]
-  skills: SkillCategoryId[]
-  /**
-   * Only 'mid-progress' is ever asserted in the UI. An empty value makes no
-   * claim — it never implies the project was finished.
-   */
-  progress: '' | 'mid-progress'
-  /** Empty until a real repo URL exists — the UI hides the link rather than shipping a 404. */
-  repo: string
-  /** Optional path under public/. Falls back to a generated placeholder. */
-  screenshot: string
 }
 
 export type TimelineKind = 'education' | 'leadership' | 'teaching' | 'certification'
@@ -118,8 +67,6 @@ export interface TimelineEntry {
 export interface Profile {
   name: string
   short: string
-  handle: string
-  role: string
   location: string
   email: string
   github: string
@@ -127,6 +74,7 @@ export interface Profile {
   linkedin: string
   linkedinHandle: string
   resume: string
+  lead: string
+  beat: string
   bio: string[]
-  now: string
 }

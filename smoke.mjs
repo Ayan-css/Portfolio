@@ -23,82 +23,133 @@ const check = async (name, fn) => {
 }
 
 try {
-  const { default: App } = await vite.ssrLoadModule('/src/App.tsx')
-  const { Desktop } = await vite.ssrLoadModule('/src/components/os/Desktop.tsx')
-  const { WindowManagerProvider } = await vite.ssrLoadModule('/src/hooks/useWindowManager.tsx')
-  const { SkillFilterProvider } = await vite.ssrLoadModule('/src/hooks/useSkillFilter.tsx')
-  const { WINDOW_CONTENT } = await vite.ssrLoadModule('/src/components/os/registry.tsx')
+  const load = (path) => vite.ssrLoadModule(path)
+  const { default: App } = await load('/src/App.tsx')
+  const { AyanOS } = await load('/src/AyanOS.tsx')
+  const { WindowManagerProvider } = await load('/src/hooks/useWindowManager.tsx')
+  const { SkillFilterProvider } = await load('/src/hooks/useSkillFilter.tsx')
+  const { PipProvider } = await load('/src/hooks/usePip.tsx')
+  const { WINDOW_CONTENT } = await load('/src/components/os/registry.tsx')
+  const { projects } = await load('/src/lib/data.ts')
+  const { Snake } = await load('/src/lib/snake.ts')
+  const { allowsFrame } = await import('./api/embeddable.js')
 
-  // First paint is the boot overlay alone — the desktop mounts once boot finishes,
-  // which is what gives the dock and icons their entrance animation.
-  const firstPaint = renderToString(h(App))
-  await check('first paint is the boot overlay, and it is skippable', () => {
-    assert.match(firstPaint, /skip \[any key\]/)
-    assert.doesNotMatch(firstPaint, /AyanOS taskbar/)
+  await check('the landing has one headline and one button', () => {
+    const html = renderToString(h(App))
+    assert.equal(html.match(/<h1/g).length, 1)
+    assert.equal(html.match(/<button/g).length, 1)
+    assert.match(html, /Ayan Ansari/)
   })
 
-  const desktop = renderToString(
-    h(
-      WindowManagerProvider,
-      null,
-      h(SkillFilterProvider, null, h(Desktop, { onOpenPalette: () => {}, paletteOpen: false })),
-    ),
-  )
-  await check('desktop renders the dock and every module', () => {
-    assert.match(desktop, /AyanOS taskbar/)
-    for (const label of ['About', 'Stack', 'Projects', 'Timeline', 'Contact']) {
-      assert.ok(desktop.includes(label), `dock item missing: ${label}`)
-    }
+  await check('the headline finishes arriving within 1.5 seconds', () => {
+    const delays = [...renderToString(h(App)).matchAll(/animation-delay:(\d+)ms/g)].map((m) => Number(m[1]))
+    assert.equal(delays.length, 10)
+    assert.ok(Math.max(...delays) + 550 <= 1500)
   })
 
-  await check('snake renders on the home screen with its controls', () => {
-    assert.match(desktop, /\$ \.\/snake/)
-    assert.match(desktop, /score/)
-    assert.match(desktop, /command palette/)
-    // The dock is still the plain route to every module — the game is never the only way in.
-    assert.match(desktop, /AyanOS taskbar/)
+  await check('AyanOS renders the dock, the projects and the game', () => {
+    const html = renderToString(h(AyanOS, { inside: true, onLeave: () => {} }))
+    assert.match(html, /AyanOS taskbar/)
+    assert.match(html, /Press an arrow key to play/)
+    for (const { name } of projects) assert.ok(html.includes(name), `missing: ${name}`)
   })
 
   const renderWindow = (id) =>
     renderToString(
-      h(WindowManagerProvider, null, h(SkillFilterProvider, null, h(WINDOW_CONTENT[id]))),
+      h(WindowManagerProvider, null, h(SkillFilterProvider, null, h(PipProvider, null, h(WINDOW_CONTENT[id])))),
     )
 
   const expectations = {
-    about: [/Ansari Mohd Ayan Nasiruddin/, /ayan48311@gmail\.com/, /linkedin\.com\/in\/ayan-ansari/],
-    stack: [/installed packages/, /TypeScript/, /PostgreSQL/, /Razorpay/],
-    projects: [/PrintOK\.app/, /Porejects\//, /flagship/],
-    timeline: [/Anjuman-I-Islam/, /9\.65/, /Rise Club/],
-    printok: [/PrintOK/, /pre-launch/, /print-ok-customer-web\.vercel\.app/],
-    porejects: [/expense-tracker/, /weather-app/, /project-management/, /all in one repo/],
-    contact: [/send_message/, /github\.com\/Ayan-css/, /ayan48311@gmail\.com/],
+    about: [/ayan48311@gmail\.com/, /linkedin\.com\/in\/ayan-ansari/, /9\.65/, /Rise Club/],
+    stack: [/TypeScript/, /PostgreSQL/, /Cloudflare Workers/],
+    projects: [/PrintOK/, /Stacky/, /Jamaat Saathi/, /made-up names/],
+    printok: [/printok\.store/, /177 test cases/, /whole paise/],
+    contact: [/github\.com\/Ayan-css/, /ayan48311@gmail\.com/],
   }
-
   for (const [id, patterns] of Object.entries(expectations)) {
-    const html = renderWindow(id)
-    check(`window "${id}" renders its content`, () => {
+    await check(`window "${id}" renders its content`, () => {
+      const html = renderWindow(id)
       for (const pattern of patterns) assert.match(html, pattern)
     })
   }
 
-  // Links are asserted against the data, not the DOM — a repo link only renders
-  // once its row is expanded, but a wrong or missing URL is always a bug.
-  await check('every external link is present and points where the resume says', async () => {
-    const { flagship, porejects, profile } = await vite.ssrLoadModule('/src/lib/data.ts')
-    const live = flagship.links.find((l) => l.kind === 'live')
-    assert.equal(live.href, 'https://print-ok-customer-web.vercel.app')
-    assert.equal(flagship.links.find((l) => l.kind === 'repo').href, 'https://github.com/Ayan-css/PrintOK')
-    assert.ok(profile.linkedin.includes('linkedin.com/in/'), 'linkedin URL missing')
-    for (const p of porejects) {
-      assert.ok(p.repo.startsWith('https://github.com/'), `${p.id} has no repo URL`)
+  await check('only hosted projects are listed, and private ones give no address', () => {
+    assert.equal(projects.length, 3)
+    for (const p of projects) assert.ok(p.url.startsWith('https://') || p.live.preview, p.id)
+    assert.ok(!JSON.stringify(projects).includes('workers.dev'))
+  })
+
+  // ── the game ──
+  const phone = () => new Snake({ cols: 18, rows: 14, arena: { x: 0, y: 0, w: 18, h: 14 }, door: false })
+  const desk = () => new Snake({ cols: 60, rows: 40, arena: { x: 14, y: 8, w: 30, h: 20 }, door: true })
+
+  await check('snake: the demo plays itself for ages without ever ending', () => {
+    for (const game of [phone(), desk()]) {
+      for (let i = 0; i < 5000; i += 1) game.step()
+      assert.equal(game.status, 'demo')
+      assert.equal(game.score, 0)
     }
   })
 
+  await check('snake: eating a project reports it, scores five and marks it found', () => {
+    const game = phone()
+    game.press()
+    const [head] = game.body
+    game.pellet = { x: head.x + 1, y: head.y, kind: 'printok' }
+    assert.deepEqual(game.step(), { ate: 'printok' })
+    assert.equal(game.score, 5)
+    assert.equal(game.body.length, 5)
+    assert.ok(game.found.has('printok'))
+  })
+
+  await check('snake: all three projects turn up in a normal run', () => {
+    const game = phone()
+    game.press()
+    for (let i = 0; i < 6; i += 1) {
+      const [head] = game.body
+      game.pellet = { ...game.pellet, x: (head.x + 1) % 18, y: head.y }
+      game.step()
+    }
+    assert.equal(game.found.size, 3)
+  })
+
+  await check('snake: the arena wall kills, and the doorway lets you out', () => {
+    const wall = desk()
+    wall.press()
+    for (let i = 0; i < 40; i += 1) if (wall.status === 'playing') wall.step()
+    assert.equal(wall.status, 'over')
+
+    const out = desk()
+    out.press()
+    out.body = [0, 1, 2, 3].map((d) => ({ x: 16 + d, y: out.doorY + 1 }))
+    out.dir = { x: -1, y: 0 }
+    for (let i = 0; i < 6; i += 1) out.step()
+    assert.equal(out.status, 'playing')
+    assert.ok(out.outside)
+  })
+
+  await check('snake: a quick reverse can not fold it into itself', () => {
+    const game = phone()
+    game.press()
+    game.turn({ x: 0, y: -1 })
+    game.turn({ x: 0, y: 1 })
+    game.step()
+    game.step()
+    assert.equal(game.status, 'playing')
+  })
+
+  await check('PrintOK is framed only when its own headers allow this site', () => {
+    const me = 'https://ayanansari.vercel.app'
+    const head = (o) => new Headers(o)
+    assert.equal(allowsFrame(head({ 'x-frame-options': 'SAMEORIGIN' }), me), false)
+    assert.equal(allowsFrame(head({ 'content-security-policy': "frame-ancestors 'self'" }), me), false)
+    assert.equal(allowsFrame(head({ 'content-security-policy': `frame-ancestors 'self' ${me}` }), me), true)
+    assert.equal(allowsFrame(head({ 'content-security-policy': `frame-ancestors ${me}` }), 'https://evil.example'), false)
+  })
+
   // The honesty constraint, enforced: no invented traction anywhere in the UI.
-  await check('no fabricated metrics in any module', () => {
-    const all = Object.keys(WINDOW_CONTENT)
-      .map(renderWindow)
-      .join(' ')
+  await check('no fabricated metrics in any window', () => {
+    const all = Object.keys(WINDOW_CONTENT).map(renderWindow).join(' ')
     for (const banned of [/\d+\s*(k|K)?\+?\s*users/, /\d+%\s*(proficien|skill)/i, /customers served/i]) {
       assert.doesNotMatch(all, banned)
     }

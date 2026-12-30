@@ -3,6 +3,8 @@ import { useWindows } from './useWindowManager'
 import { DOCK_ITEMS } from '@/lib/windowMeta'
 
 interface Options {
+  /** Off until the visitor is actually inside the desktop. */
+  enabled: boolean
   paletteOpen: boolean
   togglePalette: () => void
   closePalette: () => void
@@ -12,10 +14,11 @@ interface Options {
  * Global keyboard map. Registered once at the app root — every window inherits
  * it, and the palette owns its own arrow/enter handling while it's open.
  */
-export function useShortcuts({ paletteOpen, togglePalette, closePalette }: Options) {
+export function useShortcuts({ enabled, paletteOpen, togglePalette, closePalette }: Options) {
   const { close, topId, toggleMax, open } = useWindows()
 
   useEffect(() => {
+    if (!enabled) return
     const onKeyDown = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey
 
@@ -69,5 +72,5 @@ export function useShortcuts({ paletteOpen, togglePalette, closePalette }: Optio
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [paletteOpen, togglePalette, closePalette, close, topId, toggleMax, open])
+  }, [enabled, paletteOpen, togglePalette, closePalette, close, topId, toggleMax, open])
 }

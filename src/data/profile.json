@@ -1,8 +1,6 @@
 {
   "name": "Ansari Mohd Ayan Nasiruddin",
-  "short": "Ayan",
-  "handle": "ayan",
-  "role": "Full-stack developer",
+  "short": "Ayan Ansari",
   "location": "Mumbai Suburban, India",
   "email": "ayan48311@gmail.com",
   "github": "https://github.com/Ayan-css",
@@ -11,8 +9,9 @@
   "linkedinHandle": "ayan-ansari-053849313",
   "resume": "/resume.pdf",
   "bio": [
-    "I build backends that have to be right about money. Most of what I know came out of one project: PrintOK, a multi-service payments-and-print platform I designed and shipped on my own — a REST API, a native Windows background agent, and the cloud deployment tying them together.",
-    "That project is where the interesting decisions live — keeping payment state and print state apart so nobody gets charged twice, storing prices as integer paise, freezing a rate card onto a job the moment it's quoted. Everything else on this desktop is either the toolkit that made it possible or practice work from before it."
+    "I’m a second-year BSc IT student in Mumbai and a full-stack developer. Most of what I know came from taking one product, PrintOK, all the way: the API, the Windows program that prints, the payments and the hosting.",
+    "I’m looking for an internship or a first developer job, remote or hybrid in Mumbai."
   ],
-  "now": "3rd semester BSc IT at AIKTC. President of Rise Club. Currently getting PrintOK in front of its first real shop."
+  "lead": "I build software that has to be right about money.",
+  "beat": "A customer pays on their phone. The shop’s own printer does the rest. That is PrintOK, and I built it."
 }

@@ -8,7 +8,7 @@ import {
   sendMessage,
   type Message,
 } from '@/lib/contact'
-import { Pane } from '@/components/ui'
+import { ExternalLink, Pane } from '@/components/ui'
 
 type Status =
   | { kind: 'idle' }
@@ -29,11 +29,11 @@ export function Contact() {
     event.preventDefault()
 
     if (!form.name.trim() || !form.message.trim()) {
-      setStatus({ kind: 'error', text: 'name and message are required' })
+      setStatus({ kind: 'error', text: 'Add your name and a message.' })
       return
     }
     if (!looksLikeEmail(form.email)) {
-      setStatus({ kind: 'error', text: `invalid address: ${form.email || '(empty)'}` })
+      setStatus({ kind: 'error', text: 'That email address doesn’t look right.' })
       return
     }
 
@@ -52,7 +52,7 @@ export function Contact() {
     } catch {
       setStatus({
         kind: 'error',
-        text: 'delivery failed — the mail service did not accept the message',
+        text: 'The message didn’t go through.',
         retryHref: mailtoFallback(form),
       })
     }
@@ -61,8 +61,7 @@ export function Contact() {
   if (status.kind === 'sent') {
     return (
       <Pane>
-        <div className="chrome text-[12.5px] leading-[2]">
-          <p className="text-accent">$ send_message --to={profile.handle}</p>
+        <div className="text-body leading-[2]">
           <motion.p
             role="status"
             aria-live="polite"
@@ -70,14 +69,16 @@ export function Contact() {
             animate={{ opacity: 1 }}
             className="text-tech-node"
           >
-            ✓ delivered. {emailConfigured ? 'Ayan will get back to you.' : 'Your mail client should be open.'}
+            {emailConfigured
+              ? 'Sent. I’ll get back to you.'
+              : 'Your mail app should be open with the message ready. Press send there to finish.'}
           </motion.p>
           <button
             type="button"
             onClick={() => setStatus({ kind: 'idle' })}
             className="text-os-faint hover:text-os-text mt-4 transition-colors duration-150"
           >
-            $ send another
+            Write another
           </button>
         </div>
       </Pane>
@@ -88,19 +89,19 @@ export function Contact() {
 
   return (
     <Pane>
-      <form onSubmit={onSubmit} className="chrome text-[12.5px]">
-        <p className="text-accent mb-4">$ send_message --to={profile.handle}</p>
+      <form onSubmit={onSubmit} className="text-body">
+        <h3 className="text-sub mb-5 leading-snug font-semibold">Tell me what you’re building.</h3>
 
-        <Field label="name" value={form.name} onChange={set('name')} disabled={sending} />
+        <Field label="Name" value={form.name} onChange={set('name')} disabled={sending} />
         <Field
-          label="email"
+          label="Email"
           type="email"
           value={form.email}
           onChange={set('email')}
           disabled={sending}
         />
         <Field
-          label="message"
+          label="Message"
           value={form.message}
           onChange={set('message')}
           disabled={sending}
@@ -112,13 +113,13 @@ export function Contact() {
         </p>
 
         {status.kind === 'error' && (
-          <p className="mt-3 text-[11.5px] text-red-400">
-            error: {status.text}
+          <p className="mt-3 text-body text-os-text">
+            {status.text}
             {status.retryHref && (
               <>
-                {' — '}
+                {' '}
                 <a href={status.retryHref} className="underline underline-offset-2">
-                  open in your mail client instead
+                  Send it from your mail app instead
                 </a>
               </>
             )}
@@ -128,49 +129,26 @@ export function Contact() {
         <button
           type="submit"
           disabled={sending}
-          className="border-accent/50 bg-accent/10 text-accent hover:bg-accent/20 mt-5 rounded-md border px-4 py-2 text-[11.5px] transition-colors duration-150 disabled:opacity-50"
+          className="btn-primary mt-3 disabled:opacity-60"
         >
-          {sending ? 'sending…' : '↵ send'}
+          {sending ? 'Sending' : 'Send message'}
         </button>
 
         {!emailConfigured && (
-          <p className="text-os-faint mt-3 text-[10.5px] leading-relaxed">
-            note: no mail service configured, so this opens your own mail client with the message
-            pre-written. Set the three VITE_EMAILJS_* values in .env to send in-page.
+          <p className="text-os-faint mt-3 text-body leading-relaxed">
+            This opens your own mail app with the message ready to send.
           </p>
         )}
       </form>
 
-      <div className="border-os-line mt-7 border-t pt-5">
-        <p className="chrome text-os-faint mb-3 text-[10.5px] tracking-[0.16em] uppercase">
-          elsewhere
-        </p>
-        <ul className="chrome space-y-1.5 text-[12px]">
-          <CurlLine href={profile.github} label={profile.github.replace('https://', '')} />
-          {profile.linkedin && (
-            <CurlLine href={profile.linkedin} label={profile.linkedin.replace('https://', '')} />
-          )}
-          <CurlLine href={`mailto:${profile.email}`} label={profile.email} verb="mail" />
-        </ul>
+      <div className="border-os-line mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-6">
+        <a href={`mailto:${profile.email}`} className="underline underline-offset-4">
+          {profile.email}
+        </a>
+        <ExternalLink href={profile.linkedin}>LinkedIn</ExternalLink>
+        <ExternalLink href={profile.github}>GitHub</ExternalLink>
       </div>
     </Pane>
-  )
-}
-
-function CurlLine({ href, label, verb = 'curl' }: { href: string; label: string; verb?: string }) {
-  return (
-    <li>
-      <a
-        href={href}
-        target={href.startsWith('mailto:') ? undefined : '_blank'}
-        rel="noopener noreferrer"
-        className="text-os-dim hover:text-accent group inline-flex gap-2 transition-colors duration-150"
-      >
-        <span className="text-os-faint">$</span>
-        <span className="text-os-faint">{verb}</span>
-        <span className="group-hover:underline group-hover:underline-offset-2">{label}</span>
-      </a>
-    </li>
   )
 }
 
@@ -189,33 +167,28 @@ function Field({
   multiline?: boolean
   type?: string
 }) {
-  const shared =
-    'w-full bg-transparent text-os-text placeholder:text-os-faint/70 outline-none disabled:opacity-50'
+  const shared = 'field'
 
   return (
-    <label className="border-os-line focus-within:border-accent/50 mb-2 flex gap-2 rounded-md border px-3 py-2 transition-colors duration-150">
-      <span className="text-os-faint w-[62px] shrink-0 select-none">{label}</span>
-      <span aria-hidden className="text-accent select-none">
-        ›
-      </span>
+    <label className="mb-4 block font-medium">
+      {label}
       {multiline ? (
         <textarea
-          rows={5}
+          rows={4}
           required
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="what are you building?"
           className={`${shared} resize-none`}
         />
       ) : (
         <input
           type={type}
+          autoComplete={type === 'email' ? 'email' : 'name'}
           required
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
-          placeholder={label === 'email' ? 'you@example.com' : 'your name'}
           className={shared}
         />
       )}

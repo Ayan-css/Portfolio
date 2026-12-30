@@ -1,5 +1,5 @@
 {
-  "note": "Grouped exactly as on the resume. Deliberately no proficiency numbers — nothing would back them up.",
+  "note": "From the resume, plus what the repositories show.",
   "categories": [
     {
       "id": "languages",
@@ -7,28 +7,22 @@
       "icon": "code",
       "items": [
         {
-          "name": "JavaScript",
-          "tech": "js"
+          "name": "JavaScript"
         },
         {
-          "name": "TypeScript",
-          "tech": "ts"
+          "name": "TypeScript"
         },
         {
-          "name": "Python",
-          "tech": "python"
+          "name": "Python"
         },
         {
-          "name": "SQL",
-          "tech": "pg"
+          "name": "SQL"
         },
         {
-          "name": "HTML",
-          "tech": "neutral"
+          "name": "HTML"
         },
         {
-          "name": "CSS",
-          "tech": "neutral"
+          "name": "CSS"
         }
       ]
     },
@@ -38,16 +32,16 @@
       "icon": "layout",
       "items": [
         {
-          "name": "React",
-          "tech": "react"
+          "name": "Angular"
         },
         {
-          "name": "Tailwind CSS",
-          "tech": "neutral"
+          "name": "React"
         },
         {
-          "name": "responsive / vanilla JS UI",
-          "tech": "js"
+          "name": "Tailwind CSS"
+        },
+        {
+          "name": "Responsive vanilla JS"
         }
       ]
     },
@@ -57,20 +51,16 @@
       "icon": "server",
       "items": [
         {
-          "name": "Node.js",
-          "tech": "node"
+          "name": "Node.js"
         },
         {
-          "name": "Express",
-          "tech": "node"
+          "name": "Express"
         },
         {
-          "name": "REST API design",
-          "tech": "neutral"
+          "name": "REST API design"
         },
         {
-          "name": "WebSockets",
-          "tech": "neutral"
+          "name": "WebSockets"
         }
       ]
     },
@@ -80,20 +70,19 @@
       "icon": "database",
       "items": [
         {
-          "name": "PostgreSQL",
-          "tech": "pg"
+          "name": "Cloudflare D1"
         },
         {
-          "name": "Supabase",
-          "tech": "node"
+          "name": "PostgreSQL"
         },
         {
-          "name": "Prisma ORM",
-          "tech": "prisma"
+          "name": "Supabase"
         },
         {
-          "name": "MongoDB",
-          "tech": "node"
+          "name": "Prisma ORM"
+        },
+        {
+          "name": "MongoDB"
         }
       ]
     },
@@ -103,24 +92,22 @@
       "icon": "cloud",
       "items": [
         {
-          "name": "Docker",
-          "tech": "docker"
+          "name": "Cloudflare Workers"
         },
         {
-          "name": "AWS S3",
-          "tech": "neutral"
+          "name": "Docker"
         },
         {
-          "name": "Render",
-          "tech": "neutral"
+          "name": "AWS S3"
         },
         {
-          "name": "Vercel",
-          "tech": "neutral"
+          "name": "Render"
         },
         {
-          "name": "GitHub Actions (CI/CD)",
-          "tech": "neutral"
+          "name": "Vercel"
+        },
+        {
+          "name": "GitHub Actions (CI/CD)"
         }
       ]
     },
@@ -130,32 +117,25 @@
       "icon": "wrench",
       "items": [
         {
-          "name": "Git / GitHub",
-          "tech": "neutral"
+          "name": "Git / GitHub"
         },
         {
-          "name": "Razorpay integration",
-          "tech": "razorpay"
+          "name": "Razorpay integration"
         },
         {
-          "name": "Jest",
-          "tech": "neutral"
+          "name": "Jest"
         },
         {
-          "name": "VS Code",
-          "tech": "neutral"
+          "name": "VS Code"
         },
         {
-          "name": "Cursor",
-          "tech": "neutral"
+          "name": "Cursor"
         },
         {
-          "name": "Claude",
-          "tech": "neutral"
+          "name": "Claude"
         },
         {
-          "name": "Antigravity",
-          "tech": "neutral"
+          "name": "Antigravity"
         }
       ]
     }
