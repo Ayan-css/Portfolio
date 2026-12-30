@@ -130,14 +130,13 @@
     animation: os-caret 1s step-end infinite;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
+  /* Set by lib/motion.ts: the device's wish, or the visitor's own choice. */
+  [data-still] *,
+  [data-still] *::before,
+  [data-still] *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
-    }
   }
 }
 
@@ -151,7 +150,8 @@
     overflow: hidden;
   }
   /* The words wait for the console, then arrive letter by letter. */
-  [data-booting] .hero {
+  [data-booting] .hero,
+  [data-booting] .os-layer {
     visibility: hidden;
   }
   [data-booting] .hero-letter {
@@ -797,6 +797,135 @@
     }
     .carts {
       margin-top: 10px;
+    }
+  }
+}
+
+/* ── Turning motion on, and the console without 3D ─────────────────────────── */
+@layer components {
+  .motion-btn {
+    position: absolute;
+    right: 48px;
+    bottom: clamp(28px, 6vh, 64px);
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 9px;
+    padding: 0 18px;
+    border: 1px solid var(--color-os-text);
+    border-radius: 6px;
+    background: var(--color-os-bg);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .motion-btn:hover {
+    background: var(--color-os-raised);
+  }
+
+  .flat {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    perspective: 1300px;
+    pointer-events: none;
+    transition: transform 0.9s cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  .flat[data-parked] {
+    transform: translate(23vw, 11vh) scale(0.94);
+  }
+  .flat-body {
+    position: relative;
+    width: 300px;
+    height: 470px;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .flat-body > i,
+  .flat-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 34px;
+    background: #2a2625;
+  }
+  .flat-body > i:last-of-type {
+    background: #57504d;
+  }
+  .flat-face {
+    background: linear-gradient(150deg, #575050, #353030 45%, #2a2625);
+    box-shadow: inset 0 2px 1px rgb(255 255 255 / 0.25);
+  }
+  .flat-glass {
+    margin: 20px 20px 0;
+    padding: 14px;
+    border-radius: 14px;
+    background: #0c0b0b;
+    box-shadow: 0 0 40px rgb(232 163 61 / 0.16);
+  }
+  .flat-glass canvas {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+  }
+  .flat-face > b {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .flat-pad {
+    bottom: 50px;
+    left: 28px;
+    width: 104px;
+    height: 104px;
+    background:
+      linear-gradient(#6b6462 0 0) center / 34px 94px no-repeat,
+      linear-gradient(#6b6462 0 0) center / 94px 34px no-repeat,
+      #1c1a1a;
+  }
+  .flat-a,
+  .flat-b {
+    width: 54px;
+    height: 54px;
+    background: var(--color-accent);
+    box-shadow:
+      inset 0 2px 1px rgb(255 255 255 / 0.45),
+      0 5px 0 #8f5c12;
+  }
+  .flat-a {
+    right: 26px;
+    bottom: 92px;
+  }
+  .flat-b {
+    right: 88px;
+    bottom: 56px;
+  }
+  .flat-cart {
+    position: absolute;
+    top: -46px;
+    left: 50%;
+    display: grid;
+    width: 176px;
+    height: 130px;
+    justify-items: center;
+    padding-top: 12px;
+    border-radius: 8px 8px 0 0;
+    background: #1c1a1a;
+    translate: 0 0 -26px;
+  }
+  .flat-cart span {
+    padding: 4px 20px;
+    background: var(--color-paper);
+    color: #1d1303;
+    font-stretch: 120%;
+    font-weight: 800;
+  }
+
+  @media (max-width: 860px), (max-aspect-ratio: 34/25) {
+    .motion-btn {
+      position: static;
+      margin-top: 4px;
+    }
+    .flat[data-parked] {
+      transform: translateY(-3vh) scale(0.6);
     }
   }
 }

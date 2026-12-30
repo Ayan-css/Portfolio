@@ -111,7 +111,13 @@ export class Stage {
     canvas: HTMLCanvasElement,
     private reduced: boolean,
   ) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    // Some laptops, Linux ones with two graphics chips above all, refuse the first
+    // request and accept a plainer one.
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    } catch {
+      this.renderer = new THREE.WebGLRenderer({ canvas })
+    }
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.05
     this.renderer.shadowMap.enabled = true
@@ -552,28 +558,30 @@ export class Stage {
     this.inner.lookAt(0, 0, -10)
     this.led.emissiveIntensity = this.shown < 0.5 && !this.reduced ? 2.2 + Math.sin(this.clock * 5) * 1.4 : 2.5
 
-    if (this.shown >= 1) {
-      this.renderer.render(this.inside, this.inner)
-    } else {
+    const { console, preview } = this
+    const arrivedInside = this.shown >= 1
+    const world = () => {
+      if (arrivedInside) this.renderer.render(this.inside, this.inner)
+      else this.renderer.render(this.outside, this.camera)
+    }
+    if (!arrivedInside) {
       this.renderer.setRenderTarget(this.target)
       this.renderer.render(this.inside, this.inner)
-      const { console, preview } = this
-      if (console && preview) {
-        const through = console.step(Math.min(dt, 0.1))
-        // The desk is only drawn once it can be seen.
-        if (console.time > 3.4) {
-          this.renderer.setRenderTarget(preview)
-          this.renderer.render(this.outside, this.camera)
-        }
-        this.renderer.setRenderTarget(null)
-        if (through) this.renderer.render(this.outside, this.camera)
-        else this.renderer.render(console.scene, console.camera)
-        if (through) this.endBoot()
-      } else {
-        this.renderer.setRenderTarget(null)
-        this.renderer.render(this.outside, this.camera)
-      }
+      this.renderer.setRenderTarget(null)
     }
+    if (console && preview) {
+      const through = console.step(Math.min(dt, 0.1))
+      // What lies beyond is only drawn once it can be seen.
+      if (console.time > 3.4) {
+        this.renderer.setRenderTarget(preview)
+        world()
+        this.renderer.setRenderTarget(null)
+      }
+      if (through) {
+        world()
+        this.endBoot()
+      } else this.renderer.render(console.scene, console.camera)
+    } else world()
     if (!this.reduced || this.console || this.shown !== this.progress) this.kick()
   }
 

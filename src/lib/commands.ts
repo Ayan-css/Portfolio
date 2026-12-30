@@ -1,6 +1,7 @@
 import { profile, projects } from './data'
 import { GAMES, type GameId } from './arcade'
 import type { ProjectId } from './types'
+import { isStill, setMotion } from './motion'
 import { asset } from './asset'
 import { WINDOWS, type WindowId } from './windowMeta'
 
@@ -97,6 +98,14 @@ export function buildCommands({ open, closeAll, play, onLeave, onGame }: Deps): 
       group: 'System',
       keywords: 'close clear quit',
       run: () => closeAll(),
+    },
+    {
+      id: 'sys:motion',
+      label: isStill() ? 'Turn animations on' : 'Turn animations off',
+      hint: '',
+      group: 'System',
+      keywords: 'motion animation reduce still play stop',
+      run: () => setMotion(isStill()),
     },
     {
       id: 'sys:leave',
