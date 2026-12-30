@@ -41,6 +41,23 @@ try {
     assert.match(html, /Ayan Ansari/)
   })
 
+  await check('the visitor can overrule a device that asks for stillness, and it is remembered', async () => {
+    const store = new Map()
+    globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+    globalThis.document = { documentElement: { toggleAttribute: (_, on) => (globalThis.still = on) } }
+    globalThis.window = { matchMedia: () => ({ matches: true, addEventListener() {} }) }
+    try {
+      const m = await load('/src/lib/motion.ts?fresh')
+      assert.equal(m.isStill(), true)
+      m.setMotion(true)
+      assert.equal(m.isStill(), false)
+      assert.equal(globalThis.still, false)
+      assert.equal(store.get('ayanos:motion'), 'on')
+    } finally {
+      for (const k of ['window', 'document', 'localStorage']) delete globalThis[k]
+    }
+  })
+
   await check('the headline finishes arriving within 1.5 seconds', () => {
     const delays = [...renderToString(h(App)).matchAll(/animation-delay:(\d+)ms/g)].map((m) => Number(m[1]))
     assert.equal(delays.length, 10)

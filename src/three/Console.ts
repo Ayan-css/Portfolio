@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { BOOT, drawLcd, LCD, READY } from '@/lib/lcd'
 
 /**
  * The loading screen: a handheld console flies in, a cartridge drops into it,
@@ -17,15 +18,13 @@ const land = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
 
 const FLY = 1.15
 const CLICK = 1.55
-const BOOT = 1.75
-const READY = 3.5
 export const LENGTH = 4.6
 
 const SW = 1.62
 const SH = 1.46
 const SY = 0.72
 const FOV = 30
-const PX = { w: 144, h: 130 }
+const PX = LCD
 
 export class Console {
   readonly scene = new THREE.Scene()
@@ -243,40 +242,8 @@ export class Console {
     return k > 0 && k < 1 ? Math.sin(k * Math.PI) : 0
   }
 
-  /** The console's own screen, drawn at its own low resolution. */
   private paint(t: number) {
-    const c = this.ctx
-    const { w, h } = PX
-    c.fillStyle = t < BOOT ? '#080707' : '#1a1206'
-    c.fillRect(0, 0, w, h)
-    if (t >= BOOT) {
-      const on = span(t, BOOT, READY - 0.15)
-      // AYAN in blocks, a column at a time.
-      const word = ['.#..#.#..#..#..#', '#.#.#.#.#.#.##.#', '###..#..###.#.##', '#.#..#..#.#.#..#', '#.#..#..#.#.#..#']
-      const s = 7
-      const x0 = Math.round((w - word[0].length * s) / 2)
-      const shown = Math.floor(span(on, 0, 0.42) * 17)
-      word.forEach((row, y) =>
-        [...row].forEach((dot, x) => {
-          if (dot !== '#' || x >= shown) return
-          c.fillStyle = x === shown - 1 ? '#fff1d6' : '#e8a33d'
-          c.fillRect(x0 + x * s, 30 + y * s, s - 1, s - 1)
-        }),
-      )
-      // The loading bar is a snake with somewhere to be.
-      const go = span(on, 0.25, 1)
-      const cells = 16
-      const full = Math.floor(go * cells)
-      for (let i = 0; i < cells; i += 1) {
-        c.fillStyle = i < full ? (i === full - 1 ? '#fff1d6' : i % 2 ? '#c4821f' : '#e8a33d') : '#3a2a10'
-        c.fillRect(8 + i * 8, 86, 7, 7)
-      }
-      c.fillStyle = '#e8a33d'
-      c.font = '10px "JetBrains Mono Variable", monospace'
-      c.textAlign = 'center'
-      c.textBaseline = 'top'
-      c.fillText(go >= 1 ? 'READY' : `LOADING ${Math.round(go * 100)}%`, w / 2, 102)
-    }
+    drawLcd(this.ctx, t)
     this.picture.needsUpdate = true
   }
 

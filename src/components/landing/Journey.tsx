@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { animate, motion, useMotionValueEvent, useScroll, useTransform } from 'framer-motion'
 import type { Stage } from '@/three/Stage'
 import { profile } from '@/lib/data'
 import { useReducedMotion } from '@/hooks/useMediaQuery'
 import { AyanOS } from '@/AyanOS'
+import { deviceIsStill, setMotion } from '@/lib/motion'
+import { FlatConsole } from './FlatConsole'
 import { EnterButton } from './EnterButton'
 
 const DIVE_S = 3.2
@@ -24,7 +27,10 @@ export function Journey() {
   const [inside, setInside] = useState(startsInside)
   const [near, setNear] = useState(startsInside)
   /** The console is on screen and the page waits behind it. */
-  const [booting, setBooting] = useState(() => !startsInside())
+  const [booting, setBooting] = useState(true)
+  /** 3D is blocked in this browser, so the flat console stands in. */
+  const [flat, setFlat] = useState(false)
+  const skipped = useRef(false)
   const leaving = useRef(false)
 
   const { scrollYProgress: p } = useScroll({ target: track, offset: ['start start', 'end end'] })
@@ -36,6 +42,13 @@ export function Journey() {
   const beatFade = useTransform(p, [0, 0.32, 0.42, 0.56, 0.65, 1], [0, 0, 1, 1, 0, 0])
   const beatShift = useTransform(p, [0, 0.32, 0.44, 0.56, 0.68, 1], [50, 50, 0, 0, -50, -50])
   const osFade = useTransform(p, [0, 0.93, 0.995, 1], [0, 0, 1, 1])
+
+  // Without 3D, scrolling goes into the console instead of the monitor.
+  const flatFade = useTransform(p, [0, 0.6, 0.9, 1], [1, 1, 0, 0])
+  const flatScale = useTransform(p, [0, 1], [1, 3.2])
+
+  // Most people never see this: only those whose device asks for stillness.
+  const [offersMotion] = useState(deviceIsStill)
 
   useMotionValueEvent(p, 'change', (v) => {
     stage.current?.setProgress(v)
@@ -50,8 +63,9 @@ export function Journey() {
     if (!el) return
     let gone = false
     let teardown = () => {}
-    const boots = !reduced && !startsInside()
-    if (!boots) setBooting(false)
+    const boots = !reduced
+    skipped.current = false
+    setBooting(boots)
 
     void Promise.all([
       import('@/three/Stage'),
@@ -90,7 +104,9 @@ export function Journey() {
       // No WebGL: the page still reads and works, on a plain background.
       .catch((error: unknown) => {
         console.warn('3D scene unavailable', error)
-        if (!gone) setBooting(false)
+        if (gone) return
+        if (startsInside()) setBooting(false)
+        else setFlat(true)
       })
 
     return () => {
@@ -104,7 +120,10 @@ export function Journey() {
     if (!booting) return
     const root = document.documentElement
     root.classList.add('is-booting')
-    const skip = () => stage.current?.skipBoot()
+    const skip = () => {
+      skipped.current = true
+      stage.current?.skipBoot()
+    }
     const events = ['keydown', 'pointerdown', 'wheel'] as const
     events.forEach((name) => window.addEventListener(name, skip, { passive: true }))
     return () => {
@@ -168,6 +187,12 @@ export function Journey() {
       <div className="journey-view">
         <canvas ref={canvas} aria-hidden className="journey-canvas" data-lit={lit || undefined} />
 
+        {flat && (
+          <motion.div className="absolute inset-0" style={{ opacity: booting ? 1 : flatFade, scale: booting ? 1 : flatScale }}>
+            <FlatConsole boots={!reduced} still={reduced} skipped={skipped} onBooted={() => setBooting(false)} />
+          </motion.div>
+        )}
+
         <motion.main className="hero grid12" style={{ opacity: heroFade, y: heroShift }} inert={inside || booting}>
           <h1 className="hero-name">
             <span className="sr-only">{profile.short}</span>
@@ -187,12 +212,18 @@ export function Journey() {
           <div className="hero-side">
             <p className="text-sub leading-snug font-medium text-balance">{profile.lead}</p>
             <EnterButton onEnter={enter} />
+            {offersMotion && (
+              <button type="button" className="motion-btn" onClick={() => setMotion(reduced)}>
+                {reduced ? <Play size={17} fill="currentColor" /> : <Pause size={17} fill="currentColor" />}
+                {reduced ? 'Play animations' : 'Stop animations'}
+              </button>
+            )}
           </div>
         </motion.main>
 
         {booting && (
           <p className="boot-hint term" role="status">
-            {lit ? 'Press anything to skip' : 'Loading'}
+            {lit || flat ? 'Press anything to skip' : 'Loading'}
           </p>
         )}
 
@@ -201,8 +232,8 @@ export function Journey() {
         </motion.div>
 
         {near && (
-          <motion.div className="os-layer" style={{ opacity: osFade }} inert={!inside}>
-            <AyanOS inside={inside} onLeave={leave} />
+          <motion.div className="os-layer" style={{ opacity: osFade }} inert={!inside || booting}>
+            <AyanOS inside={inside && !booting} onLeave={leave} />
           </motion.div>
         )}
       </div>

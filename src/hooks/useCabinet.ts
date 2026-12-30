@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import type { Cabinet } from '@/lib/arcade'
 import { beep, loadPellets, type Point } from '@/lib/snake'
+import { useReducedMotion } from './useMediaQuery'
 import type { ProjectId } from '@/lib/types'
 
 interface Options {
@@ -20,6 +21,8 @@ export function useCabinet({ cabinet, width, height, shown, onFound }: Options) 
   const latest = useRef({ onFound, sound })
   latest.current = { onFound, sound }
 
+  const still = useReducedMotion()
+
   useEffect(loadPellets, [])
 
   useEffect(() => {
@@ -36,7 +39,6 @@ export function useCabinet({ cabinet, width, height, shown, onFound }: Options) 
     el.height = height * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let raf = 0
     let last = performance.now()
     let was = `${cabinet.status}${cabinet.score}`
@@ -59,7 +61,7 @@ export function useCabinet({ cabinet, width, height, shown, onFound }: Options) 
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
-  }, [cabinet, width, height, shown])
+  }, [cabinet, width, height, shown, still])
 
   const push = useCallback((to: Point) => cabinet.push(to), [cabinet])
   const release = useCallback(() => cabinet.release(), [cabinet])

@@ -88,8 +88,11 @@ The contact form uses [EmailJS](https://www.emailjs.com). Copy `.env.example` to
 and fill in the three values, which are public by design. Without them the form opens
 the visitor's own mail app with the message written.
 
-## Accessibility
+## Motion and 3D
 
-`prefers-reduced-motion` skips the loading screen, stops the drift, the letter animation and the self-playing
-game, and the button goes straight in. Without WebGL the page works on a plain
-background. Everything is reachable by keyboard.
+- **A device can ask for less motion.** The page then starts still and shows a
+  **Play animations** button. The visitor's choice is remembered (`lib/motion.ts`), and
+  can be changed later from the command palette.
+- **Where 3D is blocked**, `FlatConsole` builds the console from page elements instead.
+  It plays the same loading screen, then sits beside the headline playing snake.
+- Everything is reachable by keyboard.
