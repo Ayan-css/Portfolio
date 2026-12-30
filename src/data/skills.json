@@ -1,5 +1,5 @@
 {
-  "note": "From the resume, plus what the repositories show.",
+  "note": "Only what Ayan has confirmed he can use or explain himself. Keep in step with the resume.",
   "categories": [
     {
       "id": "languages",
@@ -23,6 +23,9 @@
         },
         {
           "name": "CSS"
+        },
+        {
+          "name": "C (basics)"
         }
       ]
     },
@@ -32,16 +35,13 @@
       "icon": "layout",
       "items": [
         {
-          "name": "Angular"
-        },
-        {
           "name": "React"
         },
         {
           "name": "Tailwind CSS"
         },
         {
-          "name": "Responsive vanilla JS"
+          "name": "Responsive web design"
         }
       ]
     },
@@ -57,10 +57,10 @@
           "name": "Express"
         },
         {
-          "name": "REST API design"
+          "name": "REST APIs"
         },
         {
-          "name": "WebSockets"
+          "name": "Razorpay payments"
         }
       ]
     },
@@ -70,19 +70,16 @@
       "icon": "database",
       "items": [
         {
-          "name": "Cloudflare D1"
-        },
-        {
           "name": "PostgreSQL"
-        },
-        {
-          "name": "Supabase"
         },
         {
           "name": "Prisma ORM"
         },
         {
           "name": "MongoDB"
+        },
+        {
+          "name": "Mongoose"
         }
       ]
     },
@@ -92,22 +89,16 @@
       "icon": "cloud",
       "items": [
         {
-          "name": "Cloudflare Workers"
-        },
-        {
-          "name": "Docker"
-        },
-        {
-          "name": "AWS S3"
-        },
-        {
-          "name": "Render"
+          "name": "Cloudflare"
         },
         {
           "name": "Vercel"
         },
         {
-          "name": "GitHub Actions (CI/CD)"
+          "name": "GitHub Actions"
+        },
+        {
+          "name": "CI/CD"
         }
       ]
     },
@@ -117,25 +108,13 @@
       "icon": "wrench",
       "items": [
         {
-          "name": "Git / GitHub"
+          "name": "Git"
         },
         {
-          "name": "Razorpay integration"
+          "name": "GitHub"
         },
         {
-          "name": "Jest"
-        },
-        {
-          "name": "VS Code"
-        },
-        {
-          "name": "Cursor"
-        },
-        {
-          "name": "Claude"
-        },
-        {
-          "name": "Antigravity"
+          "name": "AI-assisted programming (Claude)"
         }
       ]
     }

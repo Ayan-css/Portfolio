@@ -16,13 +16,12 @@
       },
       "stack": [
         "TypeScript",
+        "Node.js",
         "Express",
         "Prisma",
-        "Cloudflare Workers",
-        "D1",
-        "R2",
-        "C# .NET 8",
-        "Razorpay"
+        "Cloudflare",
+        "Razorpay",
+        "AI-assisted"
       ],
       "skills": [
         "languages",
@@ -46,14 +45,13 @@
         "view": "desktop"
       },
       "stack": [
-        "Angular",
         "TypeScript",
-        "RxJS",
-        "Vitest"
+        "Angular",
+        "Browser storage",
+        "AI-assisted"
       ],
       "skills": [
-        "languages",
-        "frontend"
+        "languages"
       ],
       "color": "#ffdf43"
     },
@@ -73,16 +71,12 @@
       "stack": [
         "React",
         "TypeScript",
-        "Capacitor",
-        "Cloudflare Workers",
-        "D1",
-        "Drizzle"
+        "Cloudflare",
+        "AI-assisted"
       ],
       "skills": [
         "languages",
         "frontend",
-        "backend",
-        "databases",
         "cloud"
       ],
       "color": "#3f6fc4"
@@ -107,20 +101,20 @@
   ],
   "proof": [
     {
-      "label": "Tests",
-      "detail": "177 test cases for the API and 57 for the Windows program."
-    },
-    {
       "label": "Hosting",
       "detail": "The API and website run on Cloudflare and deploy on every push to main."
     },
     {
-      "label": "Windows program",
-      "detail": "Built and tested by GitHub Actions, then published to GitHub Releases."
+      "label": "Payments",
+      "detail": "Razorpay for UPI and cards. A payment counts only once Razorpay’s signed message confirms it."
     },
     {
       "label": "Shop PCs",
       "detail": "Each one has its own key that can be cancelled, and only ever connects outward."
+    },
+    {
+      "label": "Real printing",
+      "detail": "It has printed a real page on a real printer."
     }
   ]
 }

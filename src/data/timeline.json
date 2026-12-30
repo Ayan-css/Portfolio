@@ -6,19 +6,9 @@
       "kind": "education",
       "title": "BSc Information Technology",
       "org": "Anjuman-I-Islam Kalsekar Technical Campus, New Panvel, Maharashtra",
-      "period": "Apr 2025 — Present",
+      "period": "Apr 2025 to present",
       "status": "3rd semester in progress",
       "detail": "SGPA 9.5 in semester 1, 9.65 in semester 2",
-      "current": true
-    },
-    {
-      "id": "rise-club",
-      "kind": "leadership",
-      "title": "President",
-      "org": "Rise Club",
-      "period": "",
-      "status": "",
-      "detail": "",
       "current": true
     },
     {
@@ -48,7 +38,17 @@
       "org": "Google Developer Groups",
       "period": "",
       "status": "",
-      "detail": "Certification.",
+      "detail": "",
+      "current": false
+    },
+    {
+      "id": "simplilearn-networks",
+      "kind": "certification",
+      "title": "Computer Network Course",
+      "org": "Simplilearn",
+      "period": "",
+      "status": "",
+      "detail": "",
       "current": false
     }
   ]

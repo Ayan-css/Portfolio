@@ -20,7 +20,7 @@ const NODES: Node[] = [
   { id: 'api', x: 178, y: 112, w: 142, h: 58, title: 'Express API', sub: 'on Cloudflare Workers', color: '#bdb4ac' },
   { id: 'store', x: 178, y: 216, w: 142, h: 52, title: 'Cloudflare R2', sub: 'uploaded files', color: '#bdb4ac' },
   { id: 'db', x: 372, y: 112, w: 138, h: 58, title: 'Cloudflare D1', sub: 'orders, via Prisma', color: '#bdb4ac' },
-  { id: 'agent', x: 560, y: 112, w: 150, h: 58, title: 'Print agent', sub: 'C# on the shop’s PC', color: '#bdb4ac' },
+  { id: 'agent', x: 560, y: 112, w: 150, h: 58, title: 'Print agent', sub: 'on the shop’s PC', color: '#bdb4ac' },
   { id: 'printer', x: 560, y: 216, w: 150, h: 52, title: 'Existing printer', sub: 'no new hardware', color: '#bdb4ac' },
 ]
 
@@ -63,7 +63,7 @@ export function ArchitectureDiagram({ selected }: { selected: string }) {
     <div>
       <div className="border-os-line bg-os-void/60 os-scroll overflow-x-auto rounded-lg border p-3">
         <svg viewBox="0 0 720 282" className="h-auto w-full min-w-[640px]" role="img"
-          aria-label="PrintOK architecture: customer phone to Express API, with Razorpay webhooks driving payment state and a C# agent on the shop's PC driving print state.">
+          aria-label="PrintOK architecture: customer phone to Express API, with Razorpay webhooks driving payment state and an agent on the shop's PC driving print state.">
           <defs>
             <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
               <path d="M0 0 L8 4 L0 8 z" fill="#6b6462" />

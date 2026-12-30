@@ -14,7 +14,7 @@ const KIND: Record<TimelineKind, { Icon: LucideIcon; label: string }> = {
 export function Timeline() {
   return (
     <section className="mt-10">
-      <SectionHead title="College, clubs and teaching" />
+      <SectionHead title="College, teaching and certificates" />
 
       <ol className="relative">
         <span aria-hidden className="bg-os-line absolute top-2 bottom-2 left-[7px] w-px" />

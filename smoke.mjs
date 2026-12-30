@@ -60,10 +60,10 @@ try {
     )
 
   const expectations = {
-    about: [/ayan48311@gmail\.com/, /linkedin\.com\/in\/ayan-ansari/, /9\.65/, /Rise Club/],
-    stack: [/TypeScript/, /PostgreSQL/, /Cloudflare Workers/],
+    about: [/ayan48311@gmail\.com/, /linkedin\.com\/in\/ayan-ansari/, /9\.65/, /Simplilearn/],
+    stack: [/TypeScript/, /PostgreSQL/, /C \(basics\)/],
     projects: [/PrintOK/, /Stacky/, /Jamaat Saathi/, /made-up names/],
-    printok: [/printok\.store/, /177 test cases/, /whole paise/],
+    printok: [/printok\.store/, /signed message/, /whole paise/],
     contact: [/github\.com\/Ayan-css/, /ayan48311@gmail\.com/],
   }
   for (const [id, patterns] of Object.entries(expectations)) {
@@ -72,6 +72,13 @@ try {
       for (const pattern of patterns) assert.match(html, pattern)
     })
   }
+
+  await check('nothing claims a skill Ayan has said he does not have', () => {
+    const skills = renderWindow('stack') + renderWindow('about')
+    for (const banned of [/C#/, /\.NET/, /Angular/, /WebSocket/, /Docker/, /Jest/, /AWS/, /Cursor/, /Antigravity/, /Rise Club/]) {
+      assert.doesNotMatch(skills, banned)
+    }
+  })
 
   await check('only hosted projects are listed, and private ones give no address', () => {
     assert.equal(projects.length, 3)
